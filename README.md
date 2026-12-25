@@ -13,15 +13,15 @@ An unofficial Windows tool that fetches firmware for the XTEINK X4 Pro and X4 Cl
 
 ## Download
 
-- Releases contain source code archives only. Build the Windows application from source using the instructions below.
+- Download the Windows x64 portable ZIP and SHA-256 for v0.3.2 from Releases. Earlier releases contain source archives only.
 - [Releases](https://github.com/evoll/xteink-os-downloader/releases)
 - [Manual (English)](https://evoll.github.io/xteink-os-downloader/manual/en/)
 
-GitHub source archives do not include a compiled Windows application.
+GitHub source archives do not include the compiled Windows application. The Windows ZIP is a separate release asset.
 
 ## Usage
 
-Use the web edition on GitHub Pages or build the Windows application from source using the Development and Building instructions below.
+Extract the Windows ZIP and run `XteinkOSDownloader.exe`, or use the web edition on GitHub Pages. To build from source, follow the Development and Building instructions below.
 See the [manual](https://evoll.github.io/xteink-os-downloader/manual/en/) for installation notes and what to check.
 
 ![Main window with English UI](docs/images/main-en.jpg)
@@ -110,7 +110,7 @@ A browser edition is available from the GitHub Pages site after the Pages workfl
 - **Web firmware downloader:** https://evoll.github.io/xteink-os-downloader/
 - The browser requests the official Global update API, downloads the XOTA directly, decrypts it locally, verifies the selected X4 Pro or X4 Classic image for the chosen Global channel and offers the verified BIN as a browser download.
 - Web Edition `0.3.2` lists the current release, up to 24 browser-cached manifests and up to 50 server-collected OTA releases per device/channel. The Full Images tab lists official packages for the selected device and channel and refreshes automatically when either changes. The server collector records metadata and official URLs only; it does not download firmware files.
-- XT-Cloud's separate firmware-announcements timeline contains historical release notes, but its entries do not provide package download URLs. The clients now match exact version identifiers to show a note alongside an archived BIN when one exists. Unmatched notes remain informational only and are not offered as downloads. The archive itself still contains only the packages returned by XT-Cloud's full-package endpoint.
+- Full-image descriptions come only from the full-package record. The separate firmware-announcements timeline may provide notes for OTA releases, but is never used to describe full images.
 - No firmware is stored in this repository or uploaded to GitHub Pages.
 - This is a downloader, not a device flasher: it does not connect to USB/serial and does not write to device flash.
 - The published Web Edition routes the approved API and firmware requests through the project's restricted CORS bridge; the endpoint is configured in `web/index.html`. For an archived BIN, the bridge also permits only the official full-package-history API and narrow official CDN BIN paths. The bridge is operated separately from GitHub Pages and must never be exposed as a general public proxy. See [proxy/README.md](proxy/README.md).

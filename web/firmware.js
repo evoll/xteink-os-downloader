@@ -21,7 +21,6 @@ const FILE_HOSTS = Object.freeze(["fw.cdn-xteink.com", "overseas-static-file.oss
 const ARCHIVE_HOSTS = Object.freeze(["fw.cdn-xteink.com", "overseas-cdn-file.xteink.com"]);
 const ARCHIVE_APP_OFFSET = 0x10000;
 const ARCHIVE_MODELS = Object.freeze({ x4pro: "ESP32S3_X4_TL", x4classic: "ESP32S3_X4_CLA" });
-const ANNOUNCEMENT_PAGE_SIZE = 20;
 export const DEVICES = Object.freeze({
   x4pro: Object.freeze({ id: "x4pro", name: "XTEINK X4 Pro", model: "ESP32S3_X4_TL_SSD1677", licoriceModel: "ESP32S3_X4_TL_Licorice", imageDevice: "ESP32S3_X4_TL", variant: "SSD1677", chip: 9, maxImage: 0x7e0000, otaType: 1, filename: "X4Pro" }),
   x4classic: Object.freeze({ id: "x4classic", name: "XTEINK X4 Classic", model: "ESP32S3_X4_CLA_SSD1677", licoriceModel: "ESP32S3_X4_CLA_Licorice", imageDevice: "ESP32S3_X4_CLA", variant: "SSD1677", chip: 9, maxImage: 0x7e0000, otaType: 1, filename: "X4Classic" })
@@ -51,36 +50,6 @@ function plainAnnouncementText(value) {
     }).replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
     .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 10_000);
-}
-function numericVersionKeys(value) { return String(value || "").match(/(?<![A-Za-z0-9])\d{6,10}(?![A-Za-z0-9])/g) || []; }
-function announcementDescription(item) {
-  if (!item || typeof item.version !== "string" || !Array.isArray(item.blocks)) return null;
-  const keys = new Set(numericVersionKeys(item.version));
-  const lines = [];
-  for (const block of item.blocks.slice(0, 30)) {
-    if (!block || typeof block !== "object") continue;
-    const title = typeof block.title === "string" ? block.title : "";
-    for (const key of numericVersionKeys(title)) keys.add(key);
-    if (typeof block.body !== "string") continue;
-    const body = plainAnnouncementText(block.body);
-    if (!body) continue;
-    let label = plainAnnouncementText(title);
-    if (/^\d+$/.test(label)) label = "";
-    lines.push(label && !body.startsWith(label) ? `${label}: ${body}` : body);
-  }
-  const description = lines.join("\n").slice(0, 10_000);
-  return description ? { keys, description } : null;
-}
-function enrichArchiveDescriptions(packages, payload, model) {
-  if (!payload || payload.success !== true || payload.data?.model?.model_code !== model ||
-      !Array.isArray(payload.data.items) || payload.data.items.length > ANNOUNCEMENT_PAGE_SIZE) return packages;
-  const notes = payload.data.items.map(announcementDescription).filter(Boolean);
-  return packages.map((release) => {
-    if (release.changelog) return release;
-    const keys = numericVersionKeys(release.version);
-    const match = notes.find((note) => keys.some((key) => note.keys.has(key)));
-    return match ? { ...release, changelog: match.description } : release;
-  });
 }
 function decodePath(path) { try { return decodeURIComponent(path); } catch { fail("Некорректный URL-путь в API."); } }
 function hex(bytes) { return [...bytes].map((x) => x.toString(16).padStart(2, "0")).join(""); }
@@ -170,24 +139,13 @@ export class ReleaseClient {
       return { kind: "archive", device: this.device, channel, version: item.version, url: url.href,
         size: item.file_size, plainSize: item.file_size - ARCHIVE_APP_OFFSET, sha256: checksum.toLowerCase(),
         uploaded: item.released_at_ts ? new Date(item.released_at_ts * 1000).toISOString() : "",
-        changelog: typeof item.change_log === "string" ? item.change_log.slice(0, 10_000) : "",
+        changelog: typeof item.change_log === "string" ? plainAnnouncementText(item.change_log) : "",
         firmwareTypeName: item.firmware_type_name, stem: `XT_ARCHIVE_${item.version}_${this.device.filename}_${channel.suffix}` };
     }).filter(Boolean);
-    // Release notes are a separate endpoint and may not exist for every archived BIN.
-    // A notes outage must not make valid downloadable archive entries disappear.
+    // Full-image descriptions must come from the full-package record itself.
+    // OTA announcement timelines do not establish full-image identity.
     checkAbort(signal);
-    try {
-      const notesQuery = new URLSearchParams({ model_code: model, lang: "en", page: "1", page_size: String(ANNOUNCEMENT_PAGE_SIZE) });
-      const notesUrl = `https://${API_HOST}/api/v2/public/firmware-announcements/timeline?${notesQuery}`;
-      const notesResponse = await fetch(proxyUrl(notesUrl), { method: "GET", signal, cache: "no-store", redirect: "follow", mode: "cors" });
-      if (PROXY_BASE_URL) exactUrl(notesResponse.url, [new URL(PROXY_BASE_URL).hostname]);
-      else exactUrl(notesResponse.url, API_HOST);
-      if (!notesResponse.ok) return packages;
-      return enrichArchiveDescriptions(packages, await notesResponse.json(), model);
-    } catch (error) {
-      if (error?.name === "AbortError") throw error;
-      return packages;
-    }
+    return packages;
   }
   async checkCollectedHistory(signal) {
     if (!PROXY_BASE_URL) return [];

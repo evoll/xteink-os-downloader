@@ -5,14 +5,14 @@ to raw ESP application images and must not be passed to the XOTA decryptor.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from urllib.parse import unquote, urlsplit
 import json
 import re
 from html import unescape
 from html.parser import HTMLParser
 
-from .core import AppError, Cancelled, Device, X4_CLASSIC, X4_PRO, validate_url
+from .core import AppError, Device, X4_CLASSIC, X4_PRO, validate_url
 from .i18n import tr
 from .network import Client
 from .core import CHANNELS
@@ -24,8 +24,6 @@ ARCHIVE_FILE_HOSTS = ("fw.cdn-xteink.com", "overseas-cdn-file.xteink.com")
 MODEL_CODES = {X4_PRO.id: "ESP32S3_X4_TL", X4_CLASSIC.id: "ESP32S3_X4_CLA"}
 FILENAME_TAGS = {X4_PRO.id: "X4PRO", X4_CLASSIC.id: "X4CLA"}
 MAX_ARCHIVE_ITEMS = 50
-ANNOUNCEMENT_PAGE_SIZE = 20
-MAX_ANNOUNCEMENTS_BYTES = 512 * 1024
 ARCHIVE_APP_OFFSET = 0x10000
 
 
@@ -122,7 +120,7 @@ class ArchivedPackage:
                     raise ValueError("changelog")
                 parsed.append(cls(device, version, firmware_type, label, url, size, channel,
                                   released_at_ts, checksum.lower(),
-                                  changelog,
+                                  _plain_text(changelog),
                                   datetime.now(timezone.utc).isoformat()))
             return parsed
         except AppError:
@@ -163,61 +161,6 @@ def _plain_text(value: str) -> str:
     return re.sub(r"[ \t]+", " ", re.sub(r"\n[ \t]*\n+", "\n", text)).strip()[:10_000]
 
 
-def _version_keys(value: str) -> set[str]:
-    """Return only exact numeric version tokens; never infer by release date."""
-    return {token for token in re.findall(r"(?<![A-Za-z0-9])\d{6,10}(?![A-Za-z0-9])", value)}
-
-
-def _announcement_description(item: object) -> tuple[set[str], str] | None:
-    if not isinstance(item, dict) or not isinstance(item.get("version"), str):
-        return None
-    keys = _version_keys(item["version"])
-    blocks = item.get("blocks")
-    if not isinstance(blocks, list):
-        return None
-    lines = []
-    for block in blocks[:30]:
-        if not isinstance(block, dict):
-            continue
-        title = block.get("title", "")
-        body = block.get("body", "")
-        if isinstance(title, str):
-            keys.update(_version_keys(title))
-        if not isinstance(body, str):
-            continue
-        text = _plain_text(body)
-        if text:
-            label = _plain_text(title) if isinstance(title, str) else ""
-            if label.isdigit():
-                label = ""
-            lines.append(f"{label}: {text}" if label and label not in text[:len(label) + 2] else text)
-    description = "\n".join(lines)[:10_000]
-    return (keys, description) if description else None
-
-
-def _enrich_descriptions(packages: list[ArchivedPackage], payload: object) -> list[ArchivedPackage]:
-    try:
-        data = payload["data"]
-        model_code = MODEL_CODES.get(packages[0].device.id) if packages else None
-        if payload.get("success") is not True or data["model"]["model_code"] != model_code:
-            return packages
-        items = data["items"]
-        if not isinstance(items, list) or len(items) > ANNOUNCEMENT_PAGE_SIZE:
-            return packages
-        announcements = [entry for raw in items if (entry := _announcement_description(raw))]
-        enriched = []
-        for package in packages:
-            if package.changelog:
-                enriched.append(package)
-                continue
-            keys = _version_keys(package.version)
-            description = next((note for note_keys, note in announcements if keys & note_keys), "")
-            enriched.append(replace(package, changelog=description))
-        return enriched
-    except (KeyError, TypeError, ValueError, AttributeError):
-        return packages
-
-
 def get_history(client: Client, cancel, device: Device) -> list[ArchivedPackage]:
     """Fetch one model's archived full packages over validated HTTPS."""
     model = MODEL_CODES.get(device.id)
@@ -231,17 +174,5 @@ def get_history(client: Client, cancel, device: Device) -> list[ArchivedPackage]
         payload = json.loads(raw)
     except (ValueError, UnicodeError, RecursionError):
         raise AppError("archive", tr("公式アーカイブの応答をJSONとして読み取れません。")) from None
-    packages = ArchivedPackage.parse_history(payload, device)
-    note_query = urlencode({"model_code": model, "lang": "en", "page": "1",
-                            "page_size": ANNOUNCEMENT_PAGE_SIZE})
-    note_url = f"https://{ARCHIVE_API_HOST}/api/v2/public/firmware-announcements/timeline?{note_query}"
-    try:
-        notes_raw = client._read(note_url, ARCHIVE_API_HOST, MAX_ANNOUNCEMENTS_BYTES, cancel)
-        notes_payload = json.loads(notes_raw)
-    except Cancelled:
-        raise
-    except AppError:
-        return packages
-    except (ValueError, UnicodeError, RecursionError):
-        return packages
-    return _enrich_descriptions(packages, notes_payload)
+    # Do not attach OTA announcement notes to full-image records.
+    return ArchivedPackage.parse_history(payload, device)

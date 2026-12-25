@@ -13,11 +13,11 @@ XTEINK製電子書籍リーダー X4 ProまたはX4 Classic用ファームウェ
 
 ## ダウンロード
 
-- Releasesではソースコードのみを公開します。Windows版は以下の手順でビルドしてください。
+- v0.3.2のWindows x64 ZIPとSHA-256をReleasesから取得できます。旧版はソースのみです。
 - [配布ページ・リリース情報](https://github.com/evoll/xteink-os-downloader/releases)
 - [日本語の操作マニュアル](https://evoll.github.io/xteink-os-downloader/manual/)
 
-GitHubのソースアーカイブには実行ファイルは含まれません。
+GitHubのソースアーカイブには実行ファイルは含まれません。Windows ZIPは別の配布ファイルです。
 
 ## 使い方
 

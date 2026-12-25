@@ -2,7 +2,7 @@
 
 - Full images follow the selected device and channel. Changing either automatically refreshes the catalog.
 - Licorice-named archive files are shown under Licorice when XT-Cloud reports the generic XT type.
-- Releases contain source archives only. Web Edition is published through GitHub Pages.
+- The Windows x64 ZIP and SHA-256 are published with v0.3.2. Older releases retain source archives only. Web Edition is published through GitHub Pages.
 
 ---
 

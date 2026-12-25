@@ -155,32 +155,24 @@ test("reads collected manifests from the configured history endpoint and revalid
   }
 });
 
-test("enriches archived releases from matching official announcement notes", async () => {
-  const client = new ReleaseClient("x4classic", "xtos");
+test("full image descriptions come only from the full-package record", async () => {
   const originalFetch = globalThis.fetch;
+  let calls = 0;
   globalThis.fetch = async (url) => {
-    const isTimeline = String(url).includes("firmware-announcements/timeline");
-    const payload = isTimeline ? {
-      success: true, data: { model: { model_code: "ESP32S3_X4_CLA" }, items: [{ version: "20261124", blocks: [
-        { title: "Display", body: "<div>Refresh&nbsp;mode<br>reduced flicker &amp; ghosting</div>" }
-      ] }] }
-    } : {
-      success: true, data: { model: { model_code: "ESP32S3_X4_CLA" }, items: [{
-        firmware_type: "xtos", firmware_type_name: "XT", version: "Licorice 20261124", release_channel: "public",
-        file_size: 0x10000 + 512, released_at_ts: 1_790_165_567,
-        download_url: "https://overseas-cdn-file.xteink.com/admin_uploads/firmware/full/202611/24/release/X4CLA_full-ABC.bin",
-        checksum_sha256: null
-      }] }
-    };
-    const response = new Response(JSON.stringify(payload), { status: 200 });
-    Object.defineProperty(response, "url", { value: isTimeline ? "https://api-prod.xteink.cc/api/v2/public/firmware-announcements/timeline" : "https://api-prod.xteink.cc/api/v2/public/firmware/full-packages/history" });
+    calls++;
+    assert.match(String(url), /full-packages\/history/);
+    const response = Response.json({ success: true, data: { model: { model_code: "ESP32S3_X4_CLA" }, items: [{
+      firmware_type: "xtos", firmware_type_name: "XT", version: "Licorice 20261124", release_channel: "public",
+      file_size: 6608864, released_at_ts: 1790165468, change_log: "<p>Full image notes</p>",
+      download_url: "https://fw.cdn-xteink.com/admin_uploads/firmware/full/id/Licorice-X4CLA_full-ABC.bin"
+    }] } });
+    Object.defineProperty(response, "url", { value: url });
     return response;
   };
   try {
-    const [item] = await client.checkArchive(new AbortController().signal);
-    assert.match(item.changelog, /Display:/);
-    assert.match(item.changelog, /Refresh mode/);
-    assert.doesNotMatch(item.changelog, /<div>/);
+    const [item] = await new ReleaseClient("x4classic", "licorice").checkArchive(new AbortController().signal);
+    assert.equal(item.changelog, "Full image notes");
+    assert.equal(calls, 1);
   } finally { globalThis.fetch = originalFetch; }
 });
 

@@ -1,10 +1,10 @@
-Xteink OS Downloader v0.3.2 (source release)
+Xteink OS Downloader v0.3.2 (portable release)
 
 This fork supports XTEINK X4 Pro and X4 Classic and two Global firmware channels:
 - Licorice EN (Global) — default
 - XT/XTOS (Global)
 
-Build the Windows application from source using the README.md instructions. Settings are saved next to the EXE.
+Extract the Windows ZIP and run XteinkOSDownloader.exe. Settings are saved next to the EXE.
 The UI is available in Japanese, English and Russian. It follows the Windows display language by default.
 To change it: Settings > 表示言語 / Language, then restart the app.
 
