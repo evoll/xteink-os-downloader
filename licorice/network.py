@@ -14,6 +14,10 @@ from . import __version__
 from .core import AppError, Cancelled, Channel, Device, Release, X4_PRO, CHANNELS, DEFAULT_CHANNEL, validate_url
 from .i18n import tr
 
+HISTORY_API_HOST = "crs-proxy.awg-home.ru"
+HISTORY_PAGE_ORIGIN = "https://evoll.github.io"
+HISTORY_RESPONSE_LIMIT = 2 * 1024 * 1024
+
 
 def check_cancel(cancel: threading.Event) -> None:
     if cancel.is_set():
@@ -113,8 +117,63 @@ class Client:
             raise AppError("api", tr("公式APIの応答をJSONとして読み取れません。")) from None
         return Release.parse(payload, device, channel)
 
+    def check_collected_history(self, cancel, device: Device, channel: Channel) -> list[Release]:
+        """Read metadata links from the project's shared history; never fetch firmware files here."""
+        check_cancel(cancel)
+        query = urlencode({"device": device.id, "channel": channel.id})
+        url = f"https://{HISTORY_API_HOST}/history/releases?{query}"
+        try:
+            request = Request(url, headers={"User-Agent": f"LicoriceENDownloader/{__version__}",
+                                            "Accept": "application/json", "Origin": HISTORY_PAGE_ORIGIN})
+            with build_opener(ValidatedRedirect(HISTORY_API_HOST)).open(request, timeout=self.timeout) as response:
+                check_cancel(cancel)
+                final = urlsplit(response.geturl())
+                if final.scheme != "https" or final.hostname != HISTORY_API_HOST or final.port not in (None, 443) or final.path != "/history/releases":
+                    raise AppError("history", tr("Общий архив прошивок вернул недопустимый адрес."))
+                if response.status != 200:
+                    raise AppError("history", tr("Общий архив ссылок временно недоступен."))
+                data = response.read(HISTORY_RESPONSE_LIMIT + 1)
+                if len(data) > HISTORY_RESPONSE_LIMIT:
+                    raise AppError("history", tr("Общий архив ссылок превышает допустимый размер."))
+        except AppError:
+            raise
+        except HTTPError as exc:
+            exc.close()
+            check_cancel(cancel)
+            raise AppError("history", tr("Общий архив ссылок временно недоступен.")) from None
+        except (URLError, TimeoutError, socket.timeout, ConnectionError, OSError, HTTPException):
+            check_cancel(cancel)
+            raise AppError("history", tr("Не удалось получить общий архив ссылок.")) from None
+        check_cancel(cancel)
+        try:
+            payload = json.loads(data)
+        except (ValueError, UnicodeError, RecursionError):
+            raise AppError("history", tr("Общий архив ссылок вернул некорректные данные.")) from None
+        if not isinstance(payload, dict) or payload.get("schema") != 1 or not isinstance(payload.get("releases"), list) or len(payload["releases"]) > 50:
+            raise AppError("history", tr("Общий архив ссылок вернул неподдерживаемые данные."))
+        releases = []
+        for item in payload["releases"]:
+            if not isinstance(item, dict) or item.get("device_id") != device.id or item.get("channel_id") != channel.id:
+                continue
+            manifest = item.get("manifest")
+            if not isinstance(manifest, dict) or manifest.get("version") != item.get("version"):
+                continue
+            try:
+                release = Release.parse({"code": 0, "data": manifest}, device, channel)
+            except AppError:
+                continue
+            if release:
+                releases.append(release)
+        return releases
+
     def download(self, release: Release, cancel, progress) -> bytes:
         host = urlsplit(release.url).hostname
         if host not in release.device.file_hosts:
             raise AppError("source", tr("対応する公式HTTPS配布先ではありません。配布情報を再確認してください。"))
         return self._read(release.url, release.device.file_hosts, release.size, cancel, progress, expected=release.size)
+
+    def download_archived(self, package, cancel, progress) -> bytes:
+        """Fetch one validated raw image from XT-Cloud's full-package archive."""
+        from .archive import ARCHIVE_FILE_HOSTS
+        return self._read(package.url, ARCHIVE_FILE_HOSTS, package.size, cancel,
+                          progress, expected=package.size)

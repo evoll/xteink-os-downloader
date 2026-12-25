@@ -1,10 +1,19 @@
+# Xteink OS Downloader v0.3.1
+
+- Firmware version history for X4 Pro and X4 Classic, with up to 50 collected records per device/channel. The collector stores links and metadata only.
+- Separate Full Images tab for available official full-flash images.
+- Updated CDN allowlist and CORS bridge documentation.
+- Windows x64 portable and static web editions.
+
+---
+
 # Licorice EN Downloader v0.2.1 — upstream baseline notes (archived)
 
 [English](#english) | [日本語](#日本語)
 
 ## English
 
-These notes describe the upstream v0.2.1 desktop baseline before this fork added X4 Classic and selectable Global channels. They are retained as historical release notes, not as instructions to download a current fork build. This repository does not currently publish its own Windows portable ZIP.
+These notes describe the upstream v0.2.1 desktop baseline before this fork added X4 Classic and selectable Global channels. They are retained as historical release notes, not as instructions to download a current fork build. The fork-specific v0.3.0 Windows portable ZIP is available from this repository's Releases page; the current release is v0.3.1.
 
 ### What's fixed
 
@@ -16,11 +25,11 @@ The English UI from v0.2.0 is unchanged.
 
 ### Current fork distribution
 
-The upstream v0.2.1 ZIP is not a substitute for this fork: it does not contain X4 Classic support or the channel-specific API selection. Do not use the upstream binary when you need those features. Build the current source using the [repository README](README.md). Check this fork's [Releases](https://github.com/evoll/licorice-en-downloader/releases) for a future fork-specific portable ZIP.
+The upstream v0.2.1 ZIP is not a substitute for this fork: it does not contain X4 Classic support or the channel-specific API selection. The stable fork release v0.3.0 is available from this repository's [Releases](https://github.com/evoll/xteink-os-downloader/releases). v0.3.1 adds firmware versions from the limited XT-Cloud full-package history, alongside manifests previously received by the app or browser. See the [repository README](README.md).
 
-- [Manual (English)](https://evoll.github.io/licorice-en-downloader/manual/en/)
+- [Manual (English)](https://evoll.github.io/xteink-os-downloader/manual/en/)
 - [Rescue OS (release article, in Japanese)](https://note.com/ample_zephyr2723/n/necd67d1bccb3)
-- [Bugs and requests](https://github.com/evoll/licorice-en-downloader/issues)
+- [Bugs and requests](https://github.com/evoll/xteink-os-downloader/issues)
 
 No firmware, device backups or personal settings are included in source or release archives.
 
@@ -32,7 +41,7 @@ No firmware, device backups or personal settings are included in source or relea
 
 ## 日本語
 
-この記録は、X4 ClassicとGlobalチャンネル選択を追加する前の上流v0.2.1デスクトップ版の履歴です。現在のフォーク用配布手順ではありません。本リポジトリ独自のWindowsポータブルZIPは現在公開していません。
+この記録は、X4 ClassicとGlobalチャンネル選択を追加する前の上流v0.2.1デスクトップ版の履歴です。現在のフォーク用配布手順ではありません。フォーク版v0.3.0のWindowsポータブルZIPは本リポジトリのReleasesから入手できます。現在の開発ブランチはv0.4.2-devです。
 
 ### 修正点
 
@@ -44,16 +53,16 @@ v0.2.0の英語表示はそのままです。
 
 ### 現在のフォークの配布
 
-上流v0.2.1のZIPには、本フォークのX4 Classic対応とチャンネル別API選択が含まれないため代用しないでください。現在のソースからのビルド手順は[README](README.ja.md)を確認してください。専用ポータブルZIPの公開後は、本リポジトリの[Releases](https://github.com/evoll/licorice-en-downloader/releases)から取得できます。
+上流v0.2.1のZIPには、本フォークのX4 Classic対応とチャンネル別API選択が含まれないため代用しないでください。フォーク版の安定リリースv0.3.0は、本リポジトリの[Releases](https://github.com/evoll/xteink-os-downloader/releases)から入手できます。現在の開発ブランチはv0.4.2-devで、XT-Cloudの限定されたfull-package履歴と、以前取得したFWマニフェストからバージョンを選べます。ビルド手順は[README](README.ja.md)を確認してください。
 
-- [操作マニュアル](https://evoll.github.io/licorice-en-downloader/manual/)
+- [操作マニュアル](https://evoll.github.io/xteink-os-downloader/manual/)
 - [Rescue OSの入手先](https://note.com/ample_zephyr2723/n/necd67d1bccb3)
-- [不具合・要望](https://github.com/evoll/licorice-en-downloader/issues)
+- [不具合・要望](https://github.com/evoll/xteink-os-downloader/issues)
 
 FW本体・端末バックアップ・個人設定はソースや配布アーカイブに同梱しません。
 
 ### 確認済み・制約
 
-回帰テスト68件が日本語・英語の両方で成功しています。このビルドで、公式EN版26112001の取得・復号・検証・保存を確認しました。
+この節は上流v0.2.1時点の履歴記録です。現在のテスト数と検証状況は[README](README.md)を確認してください。回帰テスト68件が日本語・英語の両方で成功しています。このビルドで、公式EN版26112001の取得・復号・検証・保存を確認しました。
 
 **出力BINの実機導入・起動・言語選択は未検証のため、開発版として公開します。** 対応するRescue OSの説明を確認し、端末のバックアップ・復元方法を確認してから導入してください。本アプリは端末の書き込みやリージョン変更を実行しません。正式なWindows対応範囲は確認中で、EXEは未署名です。

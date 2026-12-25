@@ -1,5 +1,6 @@
 """Widget-level regressions without network I/O or OS input automation."""
 from pathlib import Path
+from dataclasses import replace
 import os
 import tempfile
 import tkinter as tk
@@ -54,13 +55,33 @@ class GuiTests(unittest.TestCase):
         _, release, _, _ = sample()
         self.app.release = release
         self.app.busy = True
-        self.app.events.put(("success", ("check", None)))
+        # A successful check now carries the current release and the separate
+        # archive lookup result plus their error states.
+        self.app.events.put(("success", ("check", (None, [], [], False, False, False))))
         self.app.events.put(("idle", None))
         self.root.after_cancel(self.app.poll_timer)
         self.app._poll()
         self.assertIsNone(self.app.release)
         self.assertTrue(self.app.download_button.instate(["disabled"]))
         self.assertIn(tr("\n配布情報：更新なし"), self.app.report)
+
+    def test_version_selector_restores_only_matching_cached_profile(self):
+        _, release, _, _ = sample()
+        older = replace(release, version="26111201")
+        self.app._remember_release(older)
+        self.app._refresh_version_choices()
+        self.assertEqual(len(self.app.release_options), 1)
+        label = next(iter(self.app.release_options))
+        self.app.version_var.set(label)
+        self.app._version_changed()
+        self.assertEqual(self.app.release.version, "26111201")
+        self.assertFalse(self.app.download_button.instate(["disabled"]))
+
+        self.app.settings.channel_id = "xtos"
+        self.app.release = None
+        self.app.latest_version = None
+        self.app._refresh_version_choices()
+        self.assertEqual(self.app.release_options, {})
 
     def test_error_does_not_expose_output_path(self):
         self.app.events.put(("error", ("network", "通信に失敗しました。")))

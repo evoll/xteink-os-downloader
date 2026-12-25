@@ -2,7 +2,7 @@ name: Windows tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'develop/**']
   pull_request:
   workflow_dispatch:
 
@@ -28,6 +28,7 @@ jobs:
           node --input-type=module --check < web/app.js
           node --input-type=module --check < web/firmware.js
           node --input-type=module --check < web/i18n.js
+          node --test tests/web_firmware.test.mjs
           node --check proxy/server.js
       - name: Smoke-test restricted CORS bridge startup
         shell: bash

@@ -1,6 +1,8 @@
 # 実装・検証状況
 
-更新日：2026年11月21日（日本時間）／ 開発版 v0.2.1
+履歴レポート：2026年11月21日（日本時間）／ 対象版 v0.2.1
+
+> 本ファイルはv0.2.1時点の記録です。現在の版はv0.3.1で、現行の実装・検証状況は[README](README.md)と[マニュアル](docs/index.html)を参照してください。
 
 ## 実装済み
 
@@ -86,9 +88,9 @@ v0.2.1では、API応答の任意項目のnull、タッチパッドのスクロ�
 - 別のWindows環境での配布EXE確認と、正式な対応OS・画面環境の決定。
 公開ライセンスはMITに決定した。公開先は以下のとおり。
 
-- ソース：https://github.com/evoll/licorice-en-downloader
-- 配布：https://github.com/evoll/licorice-en-downloader/releases
-- マニュアル：https://evoll.github.io/licorice-en-downloader/manual/
-- 問い合わせ：https://github.com/evoll/licorice-en-downloader/issues
+- ソース：https://github.com/evoll/xteink-os-downloader
+- 配布：https://github.com/evoll/xteink-os-downloader/releases
+- マニュアル：https://evoll.github.io/xteink-os-downloader/manual/
+- 問い合わせ：https://github.com/evoll/xteink-os-downloader/issues
 
 公開する開発版ZIPにはMITライセンスと第三者表記を収録する。同梱マニュアルはネットワーク接続なしでも開ける。GitHub ActionsでWindows上のオフライン回帰テストを実行する。

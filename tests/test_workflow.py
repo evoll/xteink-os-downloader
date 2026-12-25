@@ -14,10 +14,11 @@ from urllib.error import URLError
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from licorice.core import AppError, Cancelled, Release, X4_PRO, X4_CLASSIC, CHANNELS, DEFAULT_CHANNEL, validate_url
-from licorice.firmware import derive_key, extract_xota, verify_esp_image
+from licorice.archive import ArchivedPackage
+from licorice.firmware import derive_key, extract_archived_app, extract_xota, verify_esp_image
 from licorice.network import Client, ValidatedRedirect
 from licorice.service import SaveOptions, acquire
-from licorice.storage import Settings, atomic_write
+from licorice.storage import Settings, atomic_write, load_release_history, save_release_history
 
 
 def sample_image():
@@ -35,6 +36,20 @@ def sample_image():
         xor ^= byte
     image += b"\0" * ((15 - len(image) % 16) % 16) + bytes([xor])
     return image + hashlib.sha256(image).digest()
+
+
+def sample_full_flash_image(app=None):
+    app = app or sample_image()
+    prefix = bytearray(0x10000)
+    boot = sample_image()
+    prefix[:len(boot)] = boot
+    entry = bytearray(32)
+    entry[:4] = b"\xaa\x50\x00\x10"
+    struct.pack_into("<II", entry, 4, 0x10000, 0x7e0000)
+    entry[12:16] = b"app0"
+    prefix[0x8000:0x8020] = entry
+    prefix[0x8020:0x8040] = b"\xff" * 32
+    return bytes(prefix) + app
 
 
 def sample():
@@ -73,6 +88,10 @@ class FakeClient:
         self.package = package
 
     def download(self, release, cancel, progress):
+        progress(len(self.package), release.size)
+        return self.package
+
+    def download_archived(self, release, cancel, progress):
         progress(len(self.package), release.size)
         return self.package
 
@@ -179,7 +198,7 @@ class ManifestTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(AppError):
                 Release.parse(payload)
 
-    def test_manifest_accepts_both_official_cdn_hosts(self):
+    def test_manifest_accepts_official_cdn_hosts(self):
         payload, _, _, _ = sample()
         for host in X4_PRO.file_hosts:
             with self.subTest(host=host):
@@ -240,6 +259,19 @@ class FirmwareTests(unittest.TestCase):
         with self.assertRaises(AppError):
             verify_esp_image(bytes(image), 9)
 
+    def test_extracts_app0_from_validated_full_flash_package(self):
+        app = sample_image()
+        extracted, details = extract_archived_app(sample_full_flash_image(app), 9, 0x7e0000)
+        self.assertEqual(extracted, app)
+        self.assertEqual(details["archive_format"], "full-flash")
+        self.assertEqual(details["app_offset"], 0x10000)
+
+    def test_rejects_full_flash_with_wrong_app0_partition(self):
+        image = bytearray(sample_full_flash_image())
+        struct.pack_into("<I", image, 0x8000 + 4, 0x20000)
+        with self.assertRaises(AppError):
+            extract_archived_app(bytes(image), 9, 0x7e0000)
+
     def test_rejects_wrong_chip_missing_descriptor_and_extra_padding(self):
         image = sample_image()
         for content, chip in [(image, 5), (image + b"\xff" * 16, 9),
@@ -249,6 +281,58 @@ class FirmwareTests(unittest.TestCase):
 
 
 class StorageAndWorkflowTests(unittest.TestCase):
+    def test_extracts_app_image_from_official_full_flash_archive_without_xota_output(self):
+        image = sample_image()
+        full_image = sample_full_flash_image(image)
+        archive = ArchivedPackage(
+            X4_PRO, "26102901", "xtos_licorice", "XT Licorice",
+            "https://overseas-cdn-file.xteink.com/admin_uploads/firmware/full/202611/05/release/X4PRO_full-ABC.bin",
+            len(full_image), "public", 1_790_165_567)
+        with tempfile.TemporaryDirectory() as folder:
+            result = acquire(archive, Path(folder), SaveOptions(xota=True, metadata=True),
+                             threading.Event(), client=FakeClient(full_image))
+            self.assertEqual(result.path.read_bytes(), image)
+            self.assertTrue(result.verification["plain_sha256"])
+            self.assertFalse(result.verification["source_checksum_published"])
+            self.assertFalse(list(Path(folder).glob("*.xota")))
+            self.assertTrue(list(Path(folder).glob("*.json")))
+
+    def test_saves_verified_full_flash_image_when_requested(self):
+        image = sample_image()
+        full_image = sample_full_flash_image(image)
+        archive = ArchivedPackage(
+            X4_PRO, "26102901", "xtos_licorice", "XT Licorice",
+            "https://overseas-cdn-file.xteink.com/admin_uploads/firmware/full/202611/05/release/X4PRO_full-ABC.bin",
+            len(full_image), "public", 1_790_165_567)
+        with tempfile.TemporaryDirectory() as folder:
+            result = acquire(archive, Path(folder), SaveOptions(full_image=True),
+                             threading.Event(), client=FakeClient(full_image))
+            self.assertEqual(result.path.name, archive.stem + "_FULL.bin")
+            self.assertEqual(result.path.read_bytes(), full_image)
+            self.assertTrue(result.verification["saved_full_image"])
+            self.assertEqual(result.verification["full_image_sha256"], hashlib.sha256(full_image).hexdigest())
+            self.assertEqual(result.verification["plain_sha256"], hashlib.sha256(image).hexdigest())
+
+    def test_archive_vendor_checksum_mismatch_prevents_saving(self):
+        image = sample_full_flash_image()
+        archive = ArchivedPackage(
+            X4_PRO, "26102901", "xtos_licorice", "XT Licorice",
+            "https://overseas-cdn-file.xteink.com/admin_uploads/firmware/full/202611/05/release/X4PRO_full-ABC.bin",
+            len(image), "public", 1_790_165_567, "0" * 64)
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(AppError):
+                acquire(archive, Path(folder), SaveOptions(), threading.Event(), client=FakeClient(image))
+            self.assertFalse(list(Path(folder).glob("*.bin")))
+
+    def test_release_history_round_trip_and_rejects_malformed_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            entry = {"device_id": "x4pro", "channel_id": "licorice", "manifest": {"version": "26121707"}}
+            save_release_history(base, [entry])
+            self.assertEqual(load_release_history(base), [entry])
+            (base / "release-history.json").write_text("{", encoding="utf-8")
+            self.assertEqual(load_release_history(base), [])
+
     def test_no_overwrite_without_permission(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "既存.bin"
@@ -370,6 +454,30 @@ class StorageAndWorkflowTests(unittest.TestCase):
 
 
 class NetworkTests(unittest.TestCase):
+    def test_reads_shared_history_json_and_revalidates_its_official_firmware_link(self):
+        from licorice import network
+        manifest, release, _, _ = sample()
+        payload = {"schema": 1, "updated_at": "2026-12-18T00:00:00Z", "releases": [
+            {"device_id": "x4pro", "channel_id": "licorice", "version": release.version, "manifest": manifest["data"]},
+            {"device_id": "x4pro", "channel_id": "licorice", "version": "bad", "manifest": {**manifest["data"], "download_url": "https://attacker.example/file.xota"}}
+        ]}
+        requested = {}
+        class HistoryResponse(Response):
+            def geturl(self):
+                return f"https://{network.HISTORY_API_HOST}/history/releases?device=x4pro&channel=licorice"
+        class Opener:
+            def open(self, request, timeout):
+                requested["request"] = request
+                requested["timeout"] = timeout
+                return HistoryResponse(json.dumps(payload).encode("utf-8"))
+        with patch("licorice.network.build_opener", return_value=Opener()):
+            records = Client().check_collected_history(threading.Event(), X4_PRO, CHANNELS["licorice"])
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0].version, release.version)
+        self.assertEqual(records[0].url, release.url)
+        self.assertEqual(requested["request"].get_header("Origin"), network.HISTORY_PAGE_ORIGIN)
+        self.assertIn("/history/releases?device=x4pro&channel=licorice", requested["request"].full_url)
+
     def test_download_rejects_host_outside_device_allowlist_before_io(self):
         _, release, _, _ = sample()
         forged = replace(release, url="https://attacker.example/firmware/fake.xota")

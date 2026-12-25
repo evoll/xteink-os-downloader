@@ -1,0 +1,12 @@
+[Unit]
+Description=Poll XTEINK Global firmware release metadata hourly
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+Persistent=true
+Unit=xteink-history-collector.service
+
+[Install]
+WantedBy=timers.target

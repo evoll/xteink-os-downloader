@@ -1,4 +1,4 @@
-Xteink OS Downloader v0.3.0 (portable release)
+Xteink OS Downloader v0.3.1 (portable release)
 
 This fork supports XTEINK X4 Pro and X4 Classic and two Global firmware channels:
 - Licorice EN (Global) — default

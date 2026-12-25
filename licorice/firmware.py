@@ -35,7 +35,7 @@ def _cstring(data: bytes) -> str:
         raise AppError("metadata", tr("XOTAの機種情報が不正です。")) from None
 
 
-def verify_esp_image(image: bytes, chip: int) -> dict:
+def verify_esp_image(image: bytes, chip: int, require_app_descriptor: bool = True) -> dict:
     def fail(message: str):
         raise AppError("image", message)
 
@@ -54,9 +54,10 @@ def verify_esp_image(image: bytes, chip: int) -> dict:
             fail(tr("ESPセグメントのサイズが不正です。"))
         segment = image[offset:offset + length]
         if index == 0:
-            if len(segment) < 80 or segment[:4] != b"\x32\x54\xcd\xab":
+            if len(segment) >= 80 and segment[:4] == b"\x32\x54\xcd\xab":
+                descriptor = segment
+            elif require_app_descriptor:
                 fail(tr("ESPアプリ記述情報を確認できません。"))
-            descriptor = segment
         for byte in segment:
             checksum ^= byte
         offset += length
@@ -68,8 +69,60 @@ def verify_esp_image(image: bytes, chip: int) -> dict:
     if hashlib.sha256(image[:checksum_at + 1]).digest() != image[checksum_at + 1:]:
         fail(tr("ESPイメージ末尾のSHA-256が一致しません。"))
     return {"chip_id": chip, "segments": image[1],
-            "app_version": descriptor[16:48].split(b"\0", 1)[0].decode("utf-8", "replace"),
-            "project": descriptor[48:80].split(b"\0", 1)[0].decode("utf-8", "replace")}
+            "app_version": descriptor[16:48].split(b"\0", 1)[0].decode("utf-8", "replace") if descriptor else "",
+            "project": descriptor[48:80].split(b"\0", 1)[0].decode("utf-8", "replace") if descriptor else ""}
+
+
+def extract_archived_app(full_image: bytes, chip: int, max_image: int) -> tuple[bytes, dict]:
+    """Validate XT-Cloud's full flash image and return its app0 ESP image."""
+    app_offset = 0x10000
+    table_offset = 0x8000
+    if len(full_image) <= app_offset + 24 or len(full_image) > max_image + app_offset:
+        raise AppError("image", tr("アーカイブ全体のサイズが対応範囲外です。"))
+
+    # Validate the bootloader image at flash offset 0, including its XOR and
+    # embedded SHA-256 trailer, without requiring an application descriptor.
+    if full_image[:1] != b"\xe9" or not 1 <= full_image[1] <= 16:
+        raise AppError("image", tr("アーカイブの全体イメージにESPブートローダーがありません。"))
+    offset = 24
+    for _ in range(full_image[1]):
+        if offset + 8 > app_offset:
+            raise AppError("image", tr("ブートローダーのセグメントが許容範囲を超えています。"))
+        length = struct.unpack_from("<I", full_image, offset + 4)[0]
+        offset += 8
+        if length > app_offset - offset:
+            raise AppError("image", tr("ブートローダーのセグメントサイズが不正です。"))
+        offset += length
+    checksum_at = ((offset + 16) // 16) * 16 - 1
+    boot_end = checksum_at + 33
+    if boot_end > app_offset:
+        raise AppError("image", tr("ブートローダーのサイズが許容範囲外です。"))
+    verify_esp_image(full_image[:boot_end], chip, require_app_descriptor=False)
+
+    # Parse the ESP partition table and require app0 to begin at the expected
+    # 64 KiB boundary. Do not treat the leading bootloader/table as the BIN.
+    if len(full_image) < table_offset + 32:
+        raise AppError("image", tr("ESPパーティションテーブルがありません。"))
+    app_partition = None
+    for position in range(table_offset, min(table_offset + 0xC00, len(full_image) - 31), 32):
+        entry = full_image[position:position + 32]
+        if entry[:2] == b"\xeb\xeb" or entry[:2] == b"\xff\xff":
+            break
+        if entry[:2] != b"\xaa\x50":
+            raise AppError("image", tr("ESPパーティションテーブルが破損しています。"))
+        kind, subtype = entry[2], entry[3]
+        address, size = struct.unpack_from("<II", entry, 4)
+        label = entry[12:28].split(b"\0", 1)[0]
+        if kind == 0 and subtype == 0x10 and label == b"app0":
+            app_partition = (address, size)
+    if app_partition != (app_offset, max_image):
+        raise AppError("image", tr("app0パーティションが対応するX4レイアウトと一致しません。"))
+
+    app = full_image[app_offset:]
+    info = verify_esp_image(app, chip)
+    info.update({"archive_format": "full-flash", "app_offset": app_offset,
+                 "full_image_size": len(full_image), "partition_size": max_image})
+    return app, info
 
 
 def extract_xota(package: bytes, release: Release) -> tuple[bytes, dict]:

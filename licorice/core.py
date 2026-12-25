@@ -53,8 +53,8 @@ class Device:
     filename_tag: str
     distribution_tag: str
     api_host: str = "api-prod.xteink.cc"
-    file_host: str = "overseas-static-file.oss-ap-southeast-1.aliyuncs.com"
-    file_hosts: tuple[str, ...] = ("overseas-static-file.oss-ap-southeast-1.aliyuncs.com",
+    file_host: str = "fw.cdn-xteink.com"
+    file_hosts: tuple[str, ...] = ("fw.cdn-xteink.com", "overseas-static-file.oss-ap-southeast-1.aliyuncs.com",
                                    "overseas-cdn-file.xteink.com")
     ota_type: int = 1  # Legacy default; selected Channel determines the actual OTA type.
 

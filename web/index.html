@@ -18,7 +18,9 @@
     main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr);gap:18px;margin-top:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 8px 24px #172a1c0b}
     h2{font-size:1.15rem;margin:0 0 14px}h3{font-size:1rem;margin:20px 0 6px}.row{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.label{color:var(--muted)}.value{text-align:right;font-weight:600;overflow-wrap:anywhere}
     select{font:inherit;font-weight:650;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff;max-width:100%}.changelog{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9f7;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:180px;overflow:auto;color:#34493b}
+    .version-row .value{min-width:0;max-width:68%}.version-row select{width:100%}
     button{border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:650;cursor:pointer;background:var(--green);color:white}button.secondary{background:var(--soft);color:var(--green);border:1px solid #c5d8ca}button:disabled{opacity:.48;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+    .tabs{display:flex;gap:8px;margin:0 0 16px;border-bottom:1px solid var(--line)}.tabs button{background:transparent;color:var(--muted);border-radius:8px 8px 0 0;padding:10px 14px;border-bottom:3px solid transparent}.tabs button[aria-selected=true]{color:var(--green);border-bottom-color:var(--accent);background:var(--soft)}
     .status{padding:12px 14px;border-radius:10px;background:var(--soft);margin-top:14px;min-height:48px;overflow-wrap:anywhere}.status.error{background:#ffeded;color:var(--danger)}.status.warn{background:var(--warn);color:#674d15}
     progress{width:100%;height:12px;margin:12px 0;accent-color:var(--accent)}.small{font-size:.88rem;color:var(--muted)}.notice{background:var(--warn);border-left:4px solid #bf8621;padding:12px 14px;border-radius:7px;margin-top:16px}
     .language-button{float:right;width:44px;height:44px;padding:0;border:1px solid #6f957e;background:#244d3a;color:#fff;border-radius:12px;font-size:1.35rem;display:grid;place-items:center}.language-button:hover{background:#35664c}.language-picker{position:relative;float:right}.language-menu{position:absolute;right:0;top:50px;z-index:20;min-width:160px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #172a1c24}.language-menu[hidden]{display:none}.language-menu button{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);padding:9px 12px;border-radius:8px;font-weight:550}.language-menu button:hover,.language-menu button[aria-checked=true]{background:var(--soft)}.language-menu button[aria-checked=true]::after{content:"✓";float:right;color:var(--accent)}.hidden{display:none!important}.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.86rem;word-break:break-all}footer{margin-top:20px;color:var(--muted);font-size:.88rem}
@@ -44,12 +46,19 @@
 </header>
 <main>
   <section class="card">
+    <div class="tabs" role="tablist" aria-label="Режим загрузки">
+      <button id="appTab" type="button" role="tab" aria-selected="true" aria-controls="firmwarePanel">BIN приложения</button>
+      <button id="fullTab" type="button" role="tab" aria-selected="false" aria-controls="firmwarePanel">Полные образы</button>
+    </div>
+    <div id="firmwarePanel" role="tabpanel" aria-labelledby="appTab">
+    <p id="modeInfo" class="small">BIN приложения: получить файл app0 из OTA или официального архивного образа.</p>
     <h2>Информация о прошивке</h2>
     <div class="row"><label class="label" for="deviceSelect">Устройство</label><span class="value"><select id="deviceSelect" aria-label="Устройство"><option value="x4pro">XTEINK X4 Pro</option><option value="x4classic">XTEINK X4 Classic</option></select></span></div>
     <div class="row"><label class="label" for="channelSelect">Канал</label><span class="value"><select id="channelSelect" aria-label="Канал"><option value="licorice">Licorice EN (Global)</option><option value="xtos">XT/XTOS (Global)</option></select></span></div>
-    <div class="row"><span class="label">Версия приложения</span><span class="value">Web Edition 0.3.0</span></div>
-    <div class="row"><span class="label">Доступная версия FW</span><span class="value" id="version">—</span></div>
-    <div class="row"><span class="label">Размер XOTA</span><span class="value" id="packageSize">—</span></div>
+    <div class="row"><span class="label">Версия приложения</span><span class="value">Web Edition 0.3.1</span></div>
+    <div class="row version-row"><label class="label" for="versionSelect">Версия прошивки</label><span class="value"><select id="versionSelect" aria-label="Версия прошивки" disabled><option value="">Сначала проверьте обновления</option></select></span></div>
+    <p class="small" data-i18n="Список включает текущую версию, ограниченный официальный архив пакетов и версии, ранее полученные этим браузером. Для архивного BIN источник может не публиковать SHA-256.">Список включает текущую версию, ограниченный официальный архив пакетов и версии, ранее полученные этим браузером. Для архивного BIN источник может не публиковать SHA-256.</p>
+    <div class="row"><span class="label">Размер пакета</span><span class="value" id="packageSize">—</span></div>
     <div class="row"><span class="label">Размер BIN</span><span class="value" id="imageSize">—</span></div>
     <div class="row"><span class="label">Дата публикации</span><span class="value" id="uploaded">—</span></div>
     <h3>Описание обновления</h3>
@@ -62,21 +71,22 @@
     <div class="actions"><button id="cancelButton" class="secondary" disabled>Отменить операцию</button></div>
     <div id="corsFallback" class="notice hidden">
       <strong>Резервный способ загрузки.</strong>
-      <p>Если CDN запрещает браузеру читать файл через CORS, скачайте исходный XOTA обычной ссылкой. После загрузки выберите этот файл здесь: расшифровка и все проверки BIN выполняются локально в браузере.</p>
-      <p><a id="xotaFallbackLink" href="#" target="_blank" rel="noopener noreferrer">Скачать исходный XOTA с официального сервера XTEINK</a></p>
-      <label for="xotaFileInput">Выбрать скачанный файл XOTA:</label>
+      <p data-i18n="Если CDN запрещает браузеру читать файл через CORS, скачайте файл по прямой ссылке. Выберите его здесь для локальной проверки в браузере.">Если CDN запрещает браузеру читать файл через CORS, скачайте файл по прямой ссылке. Выберите его здесь для локальной проверки в браузере.</p>
+      <p><a id="xotaFallbackLink" href="#" target="_blank" rel="noopener noreferrer">Скачать исходный файл с официального сервера XTEINK</a></p>
+      <label id="fallbackFileLabel" for="xotaFileInput">Выбрать скачанный файл XOTA:</label>
       <input id="xotaFileInput" type="file" accept=".xota,application/octet-stream">
       <p class="small">XOTA не отправляется на GitHub Pages или другие серверы. Сохраняйте файл только с официального домена XTEINK.</p>
     </div>
-    <div id="verifiedDownload" class="notice hidden"><strong>BIN проверен.</strong><p>Нажмите ссылку, чтобы сохранить файл на компьютер:</p><p><a id="verifiedDownloadLink" href="#" download>Сохранить проверенный BIN</a></p></div>
+    <div id="verifiedDownload" class="notice hidden"><strong id="verifiedDownloadTitle">BIN проверен.</strong><p>Нажмите ссылку, чтобы сохранить файл на компьютер:</p><p><a id="verifiedDownloadLink" href="#" download>Сохранить проверенный BIN</a></p></div>
     <div id="status" class="status" role="status" aria-live="polite">Готово к проверке официального API.</div>
     <p id="fileInfo" class="small"></p>
+    </div>
   </section>
   <aside class="card">
     <h2>Проверка и сохранение</h2>
     <div class="row"><span class="label">SHA-256 BIN</span><span class="value mono" id="sha">—</span></div>
     <div class="row"><span class="label">Целевой образ</span><span class="value"><span id="targetChip">ESP32-S3</span> · <span id="deviceName">XTEINK X4 Pro</span></span></div>
-    <div class="row"><span class="label">Формат источника</span><span class="value">XOTA encrypted_v1</span></div>
+    <div class="row"><span class="label">Формат источника</span><span class="value" id="formatValue">XOTA encrypted_v1 или официальный архив</span></div>
     <h3>Что проверяется</h3>
     <ul class="small">
       <li>Официальная HTTPS-ссылка и идентификаторы выбранного устройства и выбранного канала.</li>
@@ -86,10 +96,10 @@
     </ul>
     <div class="notice"><strong>Важно.</strong> Страница сохраняет BIN на компьютер. Она не устанавливает Rescue OS и не прошивает устройство автоматически. Перед использованием BIN проверьте руководство Rescue OS и создайте резервную копию.</div>
     <h3>Приватность</h3>
-    <p class="small">Страница не запрашивает аккаунт, device ID или подключение устройства. Запросы к API XTEINK и загрузка XOTA проходят через CORS-мост проекта. Поэтому IP-адрес клиента, Origin страницы, адреса запросов (включая подписанные параметры URL) и поток XOTA проходят через VPS оператора моста. Расшифровка и проверка BIN выполняются локально в браузере; BIN не отправляется на VPS или GitHub Pages.</p>
+    <p class="small">Страница не запрашивает аккаунт, device ID или подключение устройства. Настроенные запросы к API, XOTA и архивным BIN проходят через CORS-мост проекта: оператор VPS видит IP-адрес клиента, Origin, адреса запросов и поток загружаемой прошивки. XOTA расшифровывается и проверяется локально; архивный BIN проверяется в браузере после загрузки через мост. Файлы не загружаются браузером на GitHub Pages.</p>
     <p class="small"><a href="https://github.com/evoll/xteink-os-downloader">Исходный код</a> · <a href="https://github.com/evoll/xteink-os-downloader/releases">Windows-версия</a> · <a href="./manual/">Руководство</a></p>
     <h3>Совместимость браузера</h3><p class="small">Требуется современный браузер с Web Crypto API и поддержкой потоковой загрузки. Страница использует HTTPS GitHub Pages; Internet Explorer не поддерживается.</p>
-    <h3>Если браузер блокирует запрос</h3><p class="small">Запросы направляются через ограниченный CORS-мост проекта. Если мост недоступен или возвращает ошибку, используйте резервную загрузку XOTA либо Windows-версию из Releases. Не вводите файлы устройства или персональные данные на сторонних сайтах.</p>
+    <h3>Если браузер блокирует запрос</h3><p class="small">Запросы направляются через ограниченный CORS-мост проекта. Если загрузку нельзя прочитать через мост, используйте прямую загрузку XOTA или архивного BIN либо Windows-версию из Releases. Не вводите файлы устройства или персональные данные на сторонних сайтах.</p>
   </aside>
 </main>
 <footer>Неофициальный проект, не связан с XTEINK. Логотипы и прошивка принадлежат их правообладателям. Web Edition не выполняет прямую запись во flash- память устройства.</footer>
@@ -98,6 +108,6 @@
   // Production CORS bridge; keep this before app.js so firmware.js can read it.
   globalThis.LICORICE_PROXY_BASE_URL = "https://crs-proxy.awg-home.ru";
 </script>
-<script type="module" src="./app.js?v=0.3.0"></script>
+<script type="module" src="./app.js?v=0.3.1"></script>
 </body>
 </html>

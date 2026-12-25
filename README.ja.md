@@ -4,7 +4,7 @@
 
 XTEINK製電子書籍リーダー X4 ProまたはX4 Classic用ファームウェアを公式Global更新APIから取得し、Rescue OSで導入するアプリBINとして保存する、Windows用の非公式ツールです。Licorice EN (Global、初期設定) と XT/XTOS (Global) を選択できます。ソースコードはMITライセンスで公開します。
 
-**デスクトップアプリは上流の開発版 v0.2.1をベースに、このリポジトリでX4 ClassicとGlobalチャンネル選択機能を追加しています。** 公式配布物の取得・抽出・検証・保存は確認していますが、出力BINの実機導入・起動・言語選択は未検証です。
+**デスクトップ/Web版 v0.3.1。**
 
 ## Web版
 
@@ -13,7 +13,7 @@ XTEINK製電子書籍リーダー X4 ProまたはX4 Classic用ファームウェ
 
 ## ダウンロード
 
-- **Windowsポータブル版：** v0.3.0 の Windows x64 ポータブル ZIP と SHA-256 を Releases ページからダウンロードできます（ビルド完了後）。
+- **最新の安定版：** v0.3.1のWindows x64ポータブルZIPとSHA-256をReleasesからダウンロードできます。
 - [配布ページ・リリース情報](https://github.com/evoll/xteink-os-downloader/releases)
 - [日本語の操作マニュアル](https://evoll.github.io/xteink-os-downloader/manual/)
 
@@ -33,6 +33,7 @@ Rescue OSの入手先：[Rescue OS for X4 Pro — 作者Eさんの配布記事](
 ## 機能
 
 - X4 ProまたはX4 Classicと、Globalファームウェアチャンネル（Licorice EN / XT/XTOS）を選択して配布情報を確認。Licorice ENが初期選択です。
+- 機種・チャンネルごとの以前受信したマニフェスト（最大24件）と、XT-Cloudの公式full-package履歴（X4 Pro / X4 Classic向け、全過去版ではありません）からFWバージョンを選択できます。「アプリBIN」ではfull-flash BINからX4のapp0（0x10000）を検証して抽出します。「フルイメージ」では構造検証後に公式full-flashファイル全体を保存します。OTAだけが存在する版はフルイメージ一覧には出ません。製造元のSHA-256がない場合は、その制約を表示します。別のfirmware-announcements履歴は更新内容のみで、BINのURLは含みません（2026年12月18日時点でX4 Pro 15件、X4 Classic 17件）。
 - XOTAの復号・抽出、サイズ・SHA-256・対象識別情報・ESPイメージの検証。
 - 検証成功後のBIN保存、同名ファイルの上書き確認、キャンセル。
 - 任意で元のXOTAと取得情報JSONを追加保存。
@@ -58,7 +59,7 @@ python -m venv .venv
 python -m unittest discover -s tests -v
 ```
 
-回帰テスト64件を収録しています。ネットワークに接続せず、公式FWをフィクスチャとして同梱することもありません。GUIテストはWindowsの画面環境を使用します。GitHub ActionsでもWindows上で実行します。
+84件のPython回帰テストと、FW履歴を検証する4件のNodeテストを収録しています。ネットワークに接続せず、公式FWをフィクスチャとして同梱することもありません。GUIテストはWindowsの画面環境を使用します。GitHub ActionsでもWindows上で実行します。
 
 ### 開発用CLI
 

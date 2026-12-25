@@ -1,14 +1,13 @@
 {
   "name": "licorice-en-downloader-cors-bridge",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node server.js",
+    "collect-history": "node collect-history.js",
     "test": "node --test"
   },
-  "dependencies": {
-    "dotenv": "^16.4.5"
-  }
+  "dependencies": {}
 }

@@ -14,6 +14,9 @@ import threading
 from .core import AppError, Cancelled, DEVICES, CHANNELS, DEFAULT_CHANNEL
 from .i18n import LANGUAGES, tr
 
+HISTORY_LIMIT = 96
+HISTORY_MAX_BYTES = 1_000_000
+
 
 def app_directory() -> Path:
     if getattr(sys, "frozen", False):
@@ -52,6 +55,34 @@ def atomic_write(path: Path, data: bytes, overwrite: bool = False, *, cancel: th
                 temporary.unlink(missing_ok=True)
             except OSError:
                 pass
+
+
+def load_release_history(base: Path) -> list[dict]:
+    """Read the bounded, non-essential cache of previously received manifests."""
+    path = base / "release-history.json"
+    try:
+        if path.stat().st_size > HISTORY_MAX_BYTES:
+            return []
+        payload = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            return []
+        entries = payload.get("entries")
+        if not isinstance(entries, list):
+            return []
+        return [entry for entry in entries[:HISTORY_LIMIT]
+                if isinstance(entry, dict)]
+    except (OSError, ValueError, TypeError, RecursionError):
+        return []
+
+
+def save_release_history(base: Path, entries: list[dict]) -> None:
+    """Atomically store only a small bounded release-manifest cache."""
+    safe_entries = [entry for entry in entries if isinstance(entry, dict)][:HISTORY_LIMIT]
+    data = json.dumps({"schema_version": 1, "entries": safe_entries},
+                      ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if len(data) > HISTORY_MAX_BYTES:
+        raise AppError("history", tr("ファームウェア履歴を保存できません。"))
+    atomic_write(base / "release-history.json", data, True)
 
 
 def validate_destination(value: str) -> None:
