@@ -109,7 +109,7 @@ A browser edition is available from the GitHub Pages site after the Pages workfl
 
 - **Web firmware downloader:** https://evoll.github.io/xteink-os-downloader/
 - The browser requests the official Global update API, downloads the XOTA directly, decrypts it locally, verifies the selected X4 Pro or X4 Classic image for the chosen Global channel and offers the verified BIN as a browser download.
-- Web Edition `0.3.1` lists the current release, up to 24 browser-cached manifests and up to 50 server-collected OTA releases per device/channel. A separate Full Images tab continues to show files from XT-Cloud's official full-package endpoint. The server collector records metadata and official URLs only; it does not download firmware files.
+- Web Edition `0.3.1` lists the current release, up to 24 browser-cached manifests and up to 50 server-collected OTA releases per device/channel. The Full Images tab lists the official full-package entries for both models independently of the OTA channel, including the original filename. The server collector records metadata and official URLs only; it does not download firmware files.
 - XT-Cloud's separate firmware-announcements timeline contains historical release notes, but its entries do not provide package download URLs. The clients now match exact version identifiers to show a note alongside an archived BIN when one exists. Unmatched notes remain informational only and are not offered as downloads. The archive itself still contains only the packages returned by XT-Cloud's full-package endpoint.
 - No firmware is stored in this repository or uploaded to GitHub Pages.
 - This is a downloader, not a device flasher: it does not connect to USB/serial and does not write to device flash.

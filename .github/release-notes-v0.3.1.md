@@ -1,6 +1,6 @@
 ## Xteink OS Downloader 0.3.1
 
-- Windows x64 portable application and static Web Edition.
+- Windows x64 portable application. The Web Edition is published on GitHub Pages.
 - Select firmware versions for X4 Pro and X4 Classic in Licorice EN or XT/XTOS.
 - The VPS collector keeps up to 50 release metadata records and official links per device/channel. It does not download firmware. Versions missed before collection began cannot be recovered by the collector.
 - Separate Full Images tab for available official full-flash images.

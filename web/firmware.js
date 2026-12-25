@@ -280,6 +280,19 @@ export class ReleaseClient {
   }
 }
 
+// Full images are a separate catalog. The vendor's firmware_type can differ
+// from the filename, so do not filter this catalog by the OTA channel.
+export async function getFullCatalog(signal) {
+  const results = await Promise.allSettled(Object.keys(DEVICES).map(
+    (id) => new ReleaseClient(id).checkArchive(signal)
+  ));
+  checkAbort(signal);
+  return {
+    items: results.flatMap((result) => result.status === "fulfilled" ? result.value : []),
+    failed: results.filter((result) => result.status === "rejected").length
+  };
+}
+
 export async function verifyArchivedImage(image, release, signal) {
   if (!(image instanceof Uint8Array) || image.length !== release.size) fail("Размер архивного BIN не совпадает с официальным каталогом.");
   const sourceSha256 = hex(await digest(image, signal));

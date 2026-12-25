@@ -23,26 +23,22 @@ jobs:
           cache: pip
       - name: Install build dependencies
         run: python -m pip install -r requirements-build.txt
-      - name: Build Windows portable and web packages
+      - name: Build Windows portable package
         env:
           PYTHONUTF8: '1'
         run: |
           python tools/build.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/build_web.py
       - name: Verify packages
         shell: bash
         run: |
           cd dist
           sha256sum --check XteinkOSDownloader-v0.3.1-windows-x64.zip.sha256
-          sha256sum --check XteinkOSDownloader-v0.3.1-web.zip.sha256
           python - <<'PY'
           import zipfile
           with zipfile.ZipFile("XteinkOSDownloader-v0.3.1-windows-x64.zip") as z:
               assert not any(n.endswith("はじめに.txt") for n in z.namelist())
               assert any(n.endswith("XteinkOSDownloader.exe") for n in z.namelist())
-          with zipfile.ZipFile("XteinkOSDownloader-v0.3.1-web.zip") as z:
-              assert {"index.html", "firmware.js", "manual/ru/index.html"} <= set(z.namelist())
           PY
       - name: Publish v0.3.1 release
         env:
@@ -52,8 +48,6 @@ jobs:
           gh release create v0.3.1 --target "${GITHUB_SHA}" \
             dist/XteinkOSDownloader-v0.3.1-windows-x64.zip \
             dist/XteinkOSDownloader-v0.3.1-windows-x64.zip.sha256 \
-            dist/XteinkOSDownloader-v0.3.1-web.zip \
-            dist/XteinkOSDownloader-v0.3.1-web.zip.sha256 \
             --title "Xteink OS Downloader v0.3.1" \
             --notes-file .github/release-notes-v0.3.1.md --latest
       - name: Remove obsolete v0.3.0 binaries after publication
@@ -62,7 +56,7 @@ jobs:
         shell: bash
         run: |
           gh release view v0.3.1 --json assets --jq '.assets[].name' > release-assets.txt
-          for asset in XteinkOSDownloader-v0.3.1-windows-x64.zip XteinkOSDownloader-v0.3.1-windows-x64.zip.sha256 XteinkOSDownloader-v0.3.1-web.zip XteinkOSDownloader-v0.3.1-web.zip.sha256; do
+          for asset in XteinkOSDownloader-v0.3.1-windows-x64.zip XteinkOSDownloader-v0.3.1-windows-x64.zip.sha256; do
             grep -Fxq "$asset" release-assets.txt
           done
           gh release view v0.3.0 --json assets --jq '.assets[].name' > old-assets.txt

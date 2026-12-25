@@ -38,6 +38,7 @@ class Application:
         self.release_history = {}
         self.shared_history = {}
         self.archive_history = {}
+        self.full_history = {}
         self.shared_release_keys = set()
         self.release_options = {}
         self.download_mode = "app"
@@ -332,23 +333,26 @@ class Application:
         key = (self.settings.device_id, self.settings.channel_id)
         archived = self.archive_history.get(key, [])
         if self.download_mode == "full":
-            return archived
+            return self.full_history.get(self.settings.device_id, [])
         return self.release_history.get(key, []) + self.shared_history.get(key, []) + archived
 
     def _refresh_version_choices(self, selected_version=None):
         choices = []
         seen = set()
         for item in self._current_history():
-            if item.version not in seen:
-                seen.add(item.version)
+            identity = (item.version, item.url) if self.download_mode == "full" else item.version
+            if identity not in seen:
+                seen.add(identity)
                 choices.append(item)
-        if self.release and self.release.device.id == self.settings.device_id and self.release.channel.id == self.settings.channel_id:
+        if self.download_mode != "full" and self.release and self.release.device.id == self.settings.device_id and self.release.channel.id == self.settings.channel_id:
             choices = [self.release] + [item for item in choices if item.version != self.release.version]
         self.release_options = {}
         labels = []
         for release in choices:
             if isinstance(release, ArchivedPackage):
                 suffix = tr("公式アーカイブ · {type}", type=release.firmware_type_name)
+                if self.download_mode == "full":
+                    suffix += " · " + release.filename
             elif (release.device.id, release.channel.id, release.version) in self.shared_release_keys:
                 suffix = tr("サーバー履歴")
             else:
@@ -463,8 +467,7 @@ class Application:
                 release = None
                 current_error = exc
             try:
-                archived = [item for item in get_history(client, self.cancel, device)
-                            if item.channel.id == channel.id]
+                archived = get_history(client, self.cancel, device)
             except AppError as exc:
                 if isinstance(exc, Cancelled):
                     raise
@@ -550,7 +553,10 @@ class Application:
                     if operation == "check":
                         current, archived, collected, current_error, archive_error, history_error = result
                         key = (self.settings.device_id, self.settings.channel_id)
-                        self.archive_history[key] = archived
+                        self.full_history[key[0]] = archived
+                        self.archive_history[key] = [item for item in archived if item.channel.id == key[1]]
+                        if self.download_mode != "full":
+                            archived = self.archive_history[key]
                         self.shared_history[key] = collected
                         self.shared_release_keys = {(item.device.id, item.channel.id, item.version)
                                                     for releases in self.shared_history.values() for item in releases}
@@ -567,8 +573,8 @@ class Application:
                                 self.release_var.set(self._target_label())
                                 self.time_var.set(tr("Полный образ не опубликован"))
                                 self.filename_var.set(tr("Сохраняемый файл: —"))
-                                self._set_changelog(tr("В официальном каталоге нет полного образа для выбранной модели и канала."))
-                                self.status_var.set(tr("В официальном каталоге нет полного образа для выбранной модели и канала."))
+                                self._set_changelog(tr("В официальном каталоге нет полного образа для выбранной модели."))
+                                self.status_var.set(tr("В официальном каталоге нет полного образа для выбранной модели."))
                         elif current:
                             self.latest_version = current.version
                             self._remember_release(current)
