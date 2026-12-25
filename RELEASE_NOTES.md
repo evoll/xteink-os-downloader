@@ -1,10 +1,19 @@
+# Xteink OS Downloader v0.3.1
+
+- Firmware version history for X4 Pro and X4 Classic, with up to 50 collected records per device/channel. The collector stores links and metadata only.
+- Separate Full Images tab for available official full-flash images.
+- Updated CDN allowlist and CORS bridge documentation.
+- Windows x64 portable and static web editions.
+
+---
+
 # Licorice EN Downloader v0.2.1 — upstream baseline notes (archived)
 
 [English](#english) | [日本語](#日本語)
 
 ## English
 
-These notes describe the upstream v0.2.1 desktop baseline before this fork added X4 Classic and selectable Global channels. They are retained as historical release notes, not as instructions to download a current fork build. The fork-specific v0.3.0 Windows portable ZIP is available from this repository's Releases page; the current development branch targets v0.4.2-dev.
+These notes describe the upstream v0.2.1 desktop baseline before this fork added X4 Classic and selectable Global channels. They are retained as historical release notes, not as instructions to download a current fork build. The fork-specific v0.3.0 Windows portable ZIP is available from this repository's Releases page; the current release is v0.3.1.
 
 ### What's fixed
 
@@ -16,7 +25,7 @@ The English UI from v0.2.0 is unchanged.
 
 ### Current fork distribution
 
-The upstream v0.2.1 ZIP is not a substitute for this fork: it does not contain X4 Classic support or the channel-specific API selection. The stable fork release v0.3.0 is available from this repository's [Releases](https://github.com/evoll/xteink-os-downloader/releases). The development branch targets v0.4.2-dev and adds firmware versions from the limited XT-Cloud full-package history, alongside manifests previously received by the app or browser. Build this branch from the [repository README](README.md).
+The upstream v0.2.1 ZIP is not a substitute for this fork: it does not contain X4 Classic support or the channel-specific API selection. The stable fork release v0.3.0 is available from this repository's [Releases](https://github.com/evoll/xteink-os-downloader/releases). v0.3.1 adds firmware versions from the limited XT-Cloud full-package history, alongside manifests previously received by the app or browser. See the [repository README](README.md).
 
 - [Manual (English)](https://evoll.github.io/xteink-os-downloader/manual/en/)
 - [Rescue OS (release article, in Japanese)](https://note.com/ample_zephyr2723/n/necd67d1bccb3)

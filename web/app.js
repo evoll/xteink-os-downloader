@@ -1,5 +1,5 @@
-import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.4.2-dev";
-import { initI18n, t } from "./i18n.js?v=0.4.2-dev";
+import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.1";
+import { initI18n, t } from "./i18n.js?v=0.3.1";
 
 initI18n();
 

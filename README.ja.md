@@ -4,7 +4,7 @@
 
 XTEINK製電子書籍リーダー X4 ProまたはX4 Classic用ファームウェアを公式Global更新APIから取得し、Rescue OSで導入するアプリBINとして保存する、Windows用の非公式ツールです。Licorice EN (Global、初期設定) と XT/XTOS (Global) を選択できます。ソースコードはMITライセンスで公開します。
 
-**この開発ブランチは、v0.3.0をベースにデスクトップ/Web版 v0.4.2-devを開発しています。VPS上の収集サービスが、更新APIから現在のOTAマニフェスト、公式ダウンロードURL、release notesを取得し、機種・チャンネルごとに最大50件保存します。ファームウェアファイル自体はダウンロード・保存しません。収集開始後にAPIで確認できた版のみ対象です。出力BINの実機導入・起動・言語選択は未検証です。**
+**デスクトップ/Web版 v0.3.1。**
 
 ## Web版
 
@@ -13,7 +13,7 @@ XTEINK製電子書籍リーダー X4 ProまたはX4 Classic用ファームウェ
 
 ## ダウンロード
 
-- **最新の安定版：** v0.3.0のWindows x64ポータブルZIPとSHA-256をReleasesからダウンロードできます。この開発ブランチはv0.4.2-devで、まだリリースされていません。
+- **最新の安定版：** v0.3.1のWindows x64ポータブルZIPとSHA-256をReleasesからダウンロードできます。
 - [配布ページ・リリース情報](https://github.com/evoll/xteink-os-downloader/releases)
 - [日本語の操作マニュアル](https://evoll.github.io/xteink-os-downloader/manual/)
 

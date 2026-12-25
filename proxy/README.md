@@ -13,7 +13,7 @@
 - История разрешает только `/api/v2/public/firmware/full-packages/history` с `model_code=ESP32S3_X4_TL` или `ESP32S3_X4_CLA`, `lang=en` и `limit=50`.
 - Сборщику разрешены только запросы `/api/v1/check-update` с четырьмя фиксированными сочетаниями модели и OTA-канала и timeline для тех же двух моделей, страниц 1–3 по 20 записей. Эти маршруты возвращают JSON-метаданные. Сборщик не запрашивает CDN и не загружает файлы.
 - `GET /history/releases` принимает только `device=x4pro|x4classic` и `channel=licorice|xtos`, разрешённый Origin и чтение. Внешние клиенты не могут изменять архив.
-- Файловый маршрут разрешает только `.xota` по путям с одной из четырёх моделей: `ESP32S3_X4_TL_Licorice`, `ESP32S3_X4_CLA_Licorice`, `ESP32S3_X4_TL_SSD1677` или `ESP32S3_X4_CLA_SSD1677`, с каналом `ota_type_0` или `ota_type_1`, на двух известных CDN-хостах.
+- Файловый маршрут разрешает только `.xota` по путям с одной из четырёх моделей: `ESP32S3_X4_TL_Licorice`, `ESP32S3_X4_CLA_Licorice`, `ESP32S3_X4_TL_SSD1677` или `ESP32S3_X4_CLA_SSD1677`, с каналом `ota_type_0` или `ota_type_1`, на разрешённых CDN-хостах.
 - Архивный BIN разрешён с `fw.cdn-xteink.com` и прежнего `overseas-cdn-file.xteink.com` только из `/admin_uploads/firmware/full/` с именем, содержащим модель X4 Pro/X4 Classic и `_full-`. Запросы с параметрами не допускаются.
 - Подписанные query-параметры ссылки XOTA сохраняются при проксировании.
 - Redirect разрешён максимум на три перехода и только по HTTPS в соответствующее семейство официальных хостов; для каждого типа источника повторно проверяются host и путь.
@@ -170,3 +170,21 @@ Origin не является аутентификацией: небраузер�
 Docker: соберите docker build -t xteink-proxy proxy и запустите docker run --restart unless-stopped --env-file /path/to/.env -e HOST=0.0.0.0 -p 127.0.0.1:8787:8787 xteink-proxy. HTTPS настраивается отдельно.
 
 Адрес bridge необходим браузеру и виден в клиентском коде и сетевых запросах. Удаление его из уведомления о приватности не делает endpoint секретным.
+
+## Обновление установленного Xteink CDN Bridge
+
+Для установки с каталогом /opt/xteink-cdn-bridge и службами xteink-cdn-bridge и xteink-history-collector скопируйте из каталога proxy репозитория файлы server.js, history.js и collect-history.js в /opt/xteink-cdn-bridge. Сохраните существующий .env и файл истории в /var/lib/xteink-proxy. Убедитесь, что пользователь и группа xteink-cdn-bridge имеют доступ на запись к файлу истории и его каталогу.
+
+После копирования выполните команды ниже. Сборщик запускается таймером как одноразовая служба.
+
+\`\`\`bash
+ sudo systemctl restart xteink-cdn-bridge
+ sudo systemctl start xteink-history-collector.service
+ sudo systemctl enable --now xteink-history-collector.timer
+ sudo systemctl status xteink-cdn-bridge --no-pager
+ sudo journalctl -u xteink-history-collector.service -n 30 --no-pager
+\`\`\`
+
+В .env укажите PAGE_ORIGINS=https://evoll.github.io. Для проверки истории используйте разрешённый Origin и маршрут /history/releases?device=x4pro&channel=licorice. Разрешены только официальные CDN, включая fw.cdn-xteink.com. Сборщик не скачивает прошивки.
+
+Шаблон службы моста находится в `proxy/xteink-cdn-bridge.service`. Для новой установки создайте системного пользователя и группу `xteink-cdn-bridge`, каталог `/opt/xteink-cdn-bridge` и скопируйте туда файлы моста и `.env.example` как `.env`. Установите оба unit-файла и таймер из `proxy` в `/etc/systemd/system`, затем выполните `systemctl daemon-reload`. Служба сборщика создаёт каталог состояния `/var/lib/xteink-proxy` через StateDirectory. Проверьте конфликты порта 8787 командой `ss -ltnp 'sport = :8787'` перед запуском. Для существующей установки проверьте настройки службы через `systemctl cat xteink-cdn-bridge` и `systemctl cat xteink-history-collector` перед заменой unit-файлов.

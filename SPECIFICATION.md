@@ -6,7 +6,7 @@
 | 作成日 | 2026年11月13日（日本時間） |
 | 状態 | 実装とMITライセンスでの公開方針を反映。合意事項と当初の提案を区別して記載 |
 | 対象 | Windows用ポータブルアプリと、GitHubでの一般公開・マニュアル |
-| 実装状況 | 開発版v0.4.2-dev（デスクトップ/Web）を開発中。安定版v0.3.0を公開済み。XT-Cloud full-package履歴とraw BIN検証に加え、VPSで現在のOTAマニフェスト・公式リンク・説明を機種/チャンネルごとに最大50件記録する機能を実装中。保存対象はメタデータとURLのみで、ファームウェアファイルは取得しない。VPSへの反映・タイマー起動は未実施。詳細はREADME・IMPLEMENTATION.mdを参照 |
+| 実装状況 | v0.3.1（デスクトップ/Web）。XT-Cloud full-package履歴とraw BIN検証に加え、VPSで現在のOTAマニフェスト・公式リンク・説明を機種/チャンネルごとに最大50件記録する機能を実装中。保存対象はメタデータとURLのみで、ファームウェアファイルは取得しない。VPSへの反映・タイマー起動は未実施。詳細はREADME・IMPLEMENTATION.mdを参照 |
 
 ## 1. 目的
 
@@ -162,7 +162,6 @@ X4 Pro用のLicorice EN版ファームウェアを公式更新APIから取得し
 ```text
 XteinkOSDownloader/
   XteinkOSDownloader.exe
-  はじめに.txt
   LICENSE
   THIRD_PARTY_NOTICES.md
   settings.json            # 初回の設定保存時に作成

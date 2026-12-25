@@ -1,0 +1,23 @@
+[Unit]
+Description=Xteink OS Downloader CORS Bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xteink-cdn-bridge
+Group=xteink-cdn-bridge
+WorkingDirectory=/opt/xteink-cdn-bridge
+EnvironmentFile=/opt/xteink-cdn-bridge/.env
+Environment=HISTORY_FILE=/var/lib/xteink-proxy/history.json
+ExecStart=/usr/bin/node /opt/xteink-cdn-bridge/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/xteink-cdn-bridge /var/lib/xteink-proxy
+
+[Install]
+WantedBy=multi-user.target

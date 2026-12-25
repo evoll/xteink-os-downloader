@@ -5,11 +5,11 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=xteink-proxy
-Group=xteink-proxy
-WorkingDirectory=/opt/xteink-proxy
+User=xteink-cdn-bridge
+Group=xteink-cdn-bridge
+WorkingDirectory=/opt/xteink-cdn-bridge
 Environment=HISTORY_FILE=/var/lib/xteink-proxy/history.json
-ExecStart=/usr/bin/node /opt/xteink-proxy/collect-history.js
+ExecStart=/usr/bin/node /opt/xteink-cdn-bridge/collect-history.js
 StateDirectory=xteink-proxy
 StateDirectoryMode=0750
 NoNewPrivileges=true
