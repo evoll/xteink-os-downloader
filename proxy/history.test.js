@@ -13,7 +13,7 @@ function manifest(device, channel, version) {
   const apiModel = `ESP32S3_${deviceCode}_${isLicorice ? "Licorice" : "SSD1677"}`;
   const otaType = isLicorice ? 1 : 0;
   return { code: 0, data: {
-    version, download_url: `https://overseas-cdn-file.xteink.com/firmware/encrypted/${apiModel}/release/ota_type_${otaType}/fw-${version}.xota?token=link-only`,
+    version, download_url: `https://fw.cdn-xteink.com/firmware/encrypted/${apiModel}/release/ota_type_${otaType}/fw-${version}.xota?token=link-only`,
     size: 458, plain_size: 256, ota_type: otaType, ota_format: "encrypted_v1", plain_sha256: digest,
     checksum: { sha256: digest }, upload_time: "2026-12-18T00:00:00Z", change_log: ""
   } };

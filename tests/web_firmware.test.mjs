@@ -11,7 +11,7 @@ function manifest(device = DEVICES.x4pro, channel = CHANNELS.licorice, version =
   const digest = "a".repeat(64);
   return {
     version,
-    download_url: `https://overseas-cdn-file.xteink.com/firmware/encrypted/${model}/archive/ota_type_${channel.otaType}/firmware-${version}.xota`,
+    download_url: `https://fw.cdn-xteink.com/firmware/encrypted/${model}/archive/ota_type_${channel.otaType}/firmware-${version}.xota`,
     size: 458,
     plain_size: 256,
     ota_type: channel.otaType,
@@ -105,7 +105,7 @@ test("lists only model-matched official raw packages from the archive", async ()
     data: { model: { model_code: "ESP32S3_X4_TL" }, items: [{
       firmware_type: "xtos_licorice", firmware_type_name: "XT Licorice", version: "26102901",
       release_channel: "public", file_size: 0x10000 + 512, released_at_ts: 1_790_165_567,
-      download_url: "https://overseas-cdn-file.xteink.com/admin_uploads/firmware/full/202611/05/release/X4PRO_full-ABC.bin",
+      download_url: "https://fw.cdn-xteink.com/admin_uploads/firmware/full/202611/05/release/X4PRO_full-ABC.bin",
       checksum_sha256: null
     }] }
     }), { status: 200 });

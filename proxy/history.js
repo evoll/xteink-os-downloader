@@ -52,7 +52,7 @@ function validateManifest(payload, device, channel, checkedAt) {
   if (typeof data.version !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/.test(data.version)) {
     throw new Error("Official API returned an invalid firmware version");
   }
-  const url = exactUrl(data.download_url, ["overseas-static-file.oss-ap-southeast-1.aliyuncs.com", "overseas-cdn-file.xteink.com"]);
+  const url = exactUrl(data.download_url, ["fw.cdn-xteink.com", "overseas-static-file.oss-ap-southeast-1.aliyuncs.com", "overseas-cdn-file.xteink.com"]);
   const model = channel.id === "licorice" ? device.licoriceModel : device.xtosModel;
   let path;
   try { path = decodeURIComponent(url.pathname); } catch { throw new Error("Official API returned an invalid firmware path"); }

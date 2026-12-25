@@ -12,7 +12,7 @@ def archive_payload(device=X4_PRO, **overrides):
     item = {
         "id": "test-id", "firmware_type": "xtos_licorice", "firmware_type_name": "XT Licorice",
         "version": "26102901", "release_channel": "public", "file_size": 6_512_448,
-        "download_url": f"https://overseas-cdn-file.xteink.com/admin_uploads/firmware/full/202611/05/id/XT-Licorice-{tag}_full-ABC123.bin",
+        "download_url": f"https://fw.cdn-xteink.com/admin_uploads/firmware/full/202611/05/id/XT-Licorice-{tag}_full-ABC123.bin",
         "released_at_ts": 1_790_165_567, "checksum_sha256": None, "change_log": None,
     }
     item.update(overrides)

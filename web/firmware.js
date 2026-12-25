@@ -17,8 +17,8 @@ function proxyUrl(url) {
   return PROXY_BASE_URL + proxyPath + parsed.search;
 }
 const API_HOST = "api-prod.xteink.cc";
-const FILE_HOSTS = Object.freeze(["overseas-static-file.oss-ap-southeast-1.aliyuncs.com", "overseas-cdn-file.xteink.com"]);
-const ARCHIVE_HOST = "overseas-cdn-file.xteink.com";
+const FILE_HOSTS = Object.freeze(["fw.cdn-xteink.com", "overseas-static-file.oss-ap-southeast-1.aliyuncs.com", "overseas-cdn-file.xteink.com"]);
+const ARCHIVE_HOSTS = Object.freeze(["fw.cdn-xteink.com", "overseas-cdn-file.xteink.com"]);
 const ARCHIVE_APP_OFFSET = 0x10000;
 const ARCHIVE_MODELS = Object.freeze({ x4pro: "ESP32S3_X4_TL", x4classic: "ESP32S3_X4_CLA" });
 const ANNOUNCEMENT_PAGE_SIZE = 20;
@@ -153,7 +153,7 @@ export class ReleaseClient {
           !["xtos", "xtos_licorice"].includes(item.firmware_type) || typeof item.firmware_type_name !== "string" ||
           item.release_channel !== "public" || !Number.isSafeInteger(item.file_size) || item.file_size <= ARCHIVE_APP_OFFSET + 256 || item.file_size > this.device.maxImage ||
           !Number.isSafeInteger(item.released_at_ts ?? 0) || (item.released_at_ts ?? 0) < 0 || (item.released_at_ts ?? 0) > 4_102_444_800) fail("Архив содержит некорректную запись прошивки.");
-      const url = exactUrl(item.download_url, ARCHIVE_HOST);
+      const url = exactUrl(item.download_url, ARCHIVE_HOSTS);
       const tag = this.device.id === "x4pro" ? "X4PRO" : "X4CLA";
       const filename = decodePath(url.pathname).split("/").at(-1);
       if (!url.pathname.startsWith("/admin_uploads/firmware/full/") || !filename.endsWith(".bin") ||
@@ -249,7 +249,7 @@ export class ReleaseClient {
     };
   }
   async download(release, signal, progress) {
-    exactUrl(release.url, release.kind === "archive" ? ARCHIVE_HOST : FILE_HOSTS);
+    exactUrl(release.url, release.kind === "archive" ? ARCHIVE_HOSTS : FILE_HOSTS);
     const response = await fetch(proxyUrl(release.url), { method: "GET", signal, cache: "no-store", redirect: "follow", mode: "cors" });
     if (PROXY_BASE_URL) exactUrl(response.url, [new URL(PROXY_BASE_URL).hostname]);
     else exactUrl(response.url, FILE_HOSTS);

@@ -160,8 +160,9 @@ test("rejects unsupported API models and malformed query parameters", async () =
   assert.equal(malformed.status, 404);
 });
 
-test("validates both CDN hosts and both OTA channel paths", async () => {
+test("validates official CDN hosts and both OTA channel paths", async () => {
   const hosts = [
+    "fw.cdn-xteink.com",
     "overseas-static-file.oss-ap-southeast-1.aliyuncs.com",
     "overseas-cdn-file.xteink.com"
   ];
@@ -251,11 +252,13 @@ test("allows only bounded model-scoped firmware announcement queries", async () 
 });
 
 test("allows archived BINs only from the official full-package CDN path", async () => {
-  for (const name of ["XT-Licorice-X4PRO_full-ABC123.bin", "XT-X4CLA_full-ABC123.bin"]) {
-    const response = await fetch(`${base}${archiveFileTarget(name)}`, {
-      method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "GET" }
-    });
-    assert.equal(response.status, 204, name);
+  for (const host of ["fw.cdn-xteink.com", "overseas-cdn-file.xteink.com"]) {
+    for (const name of ["XT-Licorice-X4PRO_full-ABC123.bin", "XT-X4CLA_full-ABC123.bin"]) {
+      const response = await fetch(`${base}${archiveFileTarget(name, host)}`, {
+        method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "GET" }
+      });
+      assert.equal(response.status, 204, name);
+    }
   }
   for (const target of [
     archiveFileTarget("X4PRO-full.bin", "evil.example"),

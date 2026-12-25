@@ -198,7 +198,7 @@ class ManifestTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(AppError):
                 Release.parse(payload)
 
-    def test_manifest_accepts_both_official_cdn_hosts(self):
+    def test_manifest_accepts_official_cdn_hosts(self):
         payload, _, _, _ = sample()
         for host in X4_PRO.file_hosts:
             with self.subTest(host=host):

@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 import hashlib
 
 ARCHIVE_API_HOST = "api-prod.xteink.cc"
-ARCHIVE_FILE_HOST = "overseas-cdn-file.xteink.com"
+ARCHIVE_FILE_HOSTS = ("fw.cdn-xteink.com", "overseas-cdn-file.xteink.com")
 MODEL_CODES = {X4_PRO.id: "ESP32S3_X4_TL", X4_CLASSIC.id: "ESP32S3_X4_CLA"}
 FILENAME_TAGS = {X4_PRO.id: "X4PRO", X4_CLASSIC.id: "X4CLA"}
 MAX_ARCHIVE_ITEMS = 50
@@ -99,7 +99,9 @@ class ArchivedPackage:
                         or not 0 <= released_at_ts <= 4_102_444_800):
                     raise ValueError("fields")
                 parts = urlsplit(url)
-                validate_url(url, ARCHIVE_FILE_HOST)
+                if parts.hostname not in ARCHIVE_FILE_HOSTS:
+                    raise ValueError("file host")
+                validate_url(url, parts.hostname)
                 path = unquote(parts.path)
                 filename = path.rsplit("/", 1)[-1]
                 if (parts.query or not path.startswith("/admin_uploads/firmware/full/")

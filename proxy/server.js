@@ -21,6 +21,7 @@ const PORT = Number(process.env.PORT || 8787);
 const PAGE_ORIGINS = (process.env.PAGE_ORIGINS || "").split(",").map((x) => x.trim()).filter(Boolean);
 const API_HOST = "api-prod.xteink.cc";
 const FILE_HOSTS = new Set([
+  "fw.cdn-xteink.com",
   "overseas-static-file.oss-ap-southeast-1.aliyuncs.com",
   "overseas-cdn-file.xteink.com"
 ]);
@@ -152,7 +153,7 @@ function isValidXotaTarget(target) {
   return Boolean(match && MODEL_OTA_TYPES.get(match[1]) === match[2]);
 }
 function isValidArchivedBinTarget(target) {
-  if (target.hostname !== "overseas-cdn-file.xteink.com" || target.search) return false;
+  if (!["fw.cdn-xteink.com", "overseas-cdn-file.xteink.com"].includes(target.hostname) || target.search) return false;
   let path;
   try { path = decodeURIComponent(target.pathname); } catch { return false; }
   if (!path.startsWith("/admin_uploads/firmware/full/") || !path.endsWith(".bin")) return false;

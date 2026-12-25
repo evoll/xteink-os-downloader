@@ -174,6 +174,6 @@ class Client:
 
     def download_archived(self, package, cancel, progress) -> bytes:
         """Fetch one validated raw image from XT-Cloud's full-package archive."""
-        from .archive import ARCHIVE_FILE_HOST
-        return self._read(package.url, ARCHIVE_FILE_HOST, package.size, cancel,
+        from .archive import ARCHIVE_FILE_HOSTS
+        return self._read(package.url, ARCHIVE_FILE_HOSTS, package.size, cancel,
                           progress, expected=package.size)
