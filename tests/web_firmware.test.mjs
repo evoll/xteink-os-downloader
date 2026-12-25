@@ -228,3 +228,13 @@ test("full images follow the selected device and channel, including Licorice fil
     }
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("application history excludes full images even when versions match", () => {
+  const ota = { kind: "collected", device: DEVICES.x4classic, channel: CHANNELS.licorice,
+    version: "20261124", url: "https://fw.cdn-xteink.com/firmware/encrypted/model/ota_type_1/update.xota", manifest: {} };
+  const full = { kind: "archive", device: DEVICES.x4classic, channel: CHANNELS.licorice,
+    version: "20261124", url: "https://fw.cdn-xteink.com/admin_uploads/firmware/full/Licorice-X4CLA_full-ABC.bin" };
+  assert.deepEqual(firmware.selectApplicationHistory([full, ota], "x4classic", "licorice"), [ota]);
+  assert.deepEqual(firmware.selectApplicationHistory([full], "x4classic", "licorice"), []);
+  assert.deepEqual(firmware.selectApplicationHistory([ota], "x4pro", "licorice"), []);
+});

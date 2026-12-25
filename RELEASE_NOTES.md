@@ -1,3 +1,7 @@
+## Исправление 0.3.2
+
+Разделены история OTA/XOTA и каталог полных образов. Полные BIN больше не появляются во вкладке приложения при совпадении версий.
+
 # Xteink OS Downloader v0.3.2
 
 - Full images follow the selected device and channel. Changing either automatically refreshes the catalog.

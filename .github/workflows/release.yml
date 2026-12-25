@@ -35,6 +35,20 @@ jobs:
               assert any(n.endswith("XteinkOSDownloader.exe") for n in z.namelist())
               assert not any(n.endswith("はじめに.txt") for n in z.namelist())
           PY
+      - name: Replace the previous 0.3.2 release, tag and branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eu
+          repo="$GITHUB_REPOSITORY"
+          old_sha=08250f0c9d0683effb8f65b0d8f4ca6052446ba6
+          test "$(gh api "repos/$repo/releases/tags/v0.3.2" --jq '.id')" = 497757910
+          test "$(gh api "repos/$repo/git/ref/tags/v0.3.2" --jq '.object.sha')" = "$old_sha"
+          test "$(gh api "repos/$repo/git/ref/heads/release-v0.3.2" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh release delete v0.3.2 --cleanup-tag --yes
+          gh api --method DELETE "repos/$repo/git/refs/heads/release-v0.3.2"
+          gh api --method POST "repos/$repo/git/refs" -f ref=refs/heads/release-v0.3.2 -f sha="$GITHUB_SHA"
       - name: Publish v0.3.2
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,5 +1,6 @@
 ## Xteink OS Downloader 0.3.2
 
+- Application BIN history contains only OTA/XOTA manifests. Full images are available exclusively in the Full Images tab.
 - Full images follow the selected X4 device and firmware channel.
 - Changing the device or channel automatically refreshes the information.
 - Full-image descriptions come only from the full-package record. OTA announcement notes are no longer attached to full images.

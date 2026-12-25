@@ -241,6 +241,16 @@ export class ReleaseClient {
   }
 }
 
+// The application tab accepts only validated OTA manifests, never full images.
+export function selectApplicationHistory(releases, deviceId, channelId) {
+  return releases.filter((item) => {
+    if (!item || item.kind === "archive" || !item.manifest ||
+        item.device?.id !== deviceId || item.channel?.id !== channelId) return false;
+    try { return new URL(item.url).pathname.endsWith(".xota"); }
+    catch { return false; }
+  });
+}
+
 export function selectArchiveChannel(packages, deviceId, channelId) {
   return packages.filter((item) => item.device.id === deviceId && item.channel.id === channelId);
 }

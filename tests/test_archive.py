@@ -100,3 +100,18 @@ class ArchiveTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class HistorySeparationTests(unittest.TestCase):
+    def test_application_history_excludes_full_images(self):
+        from types import SimpleNamespace
+        from licorice.gui import Application
+        app = Application.__new__(Application)
+        app.settings = SimpleNamespace(device_id="x4classic", channel_id="licorice")
+        app.download_mode = "app"
+        ota = SimpleNamespace(version="20261124", kind="ota")
+        full = SimpleNamespace(version="20261124", kind="archive")
+        key = ("x4classic", "licorice")
+        app.release_history = {key: [ota]}
+        app.shared_history = {}
+        app.archive_history = {key: [full]}
+        self.assertEqual(app._current_history(), [ota])

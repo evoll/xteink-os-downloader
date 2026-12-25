@@ -334,7 +334,7 @@ class Application:
         archived = self.archive_history.get(key, [])
         if self.download_mode == "full":
             return [item for item in self.full_history.get(self.settings.device_id, []) if item.channel.id == key[1]]
-        return self.release_history.get(key, []) + self.shared_history.get(key, []) + archived
+        return self.release_history.get(key, []) + self.shared_history.get(key, [])
 
     def _refresh_version_choices(self, selected_version=None):
         choices = []
@@ -466,15 +466,15 @@ class Application:
             except AppError as exc:
                 release = None
                 current_error = exc
-            try:
-                archived = get_history(client, self.cancel, device)
-            except AppError as exc:
-                if isinstance(exc, Cancelled):
-                    raise
-                archived = []
-                archive_error = True
-            else:
-                archive_error = False
+            archived = []
+            archive_error = False
+            if self.download_mode == "full":
+                try:
+                    archived = get_history(client, self.cancel, device)
+                except AppError as exc:
+                    if isinstance(exc, Cancelled):
+                        raise
+                    archive_error = True
             try:
                 collected = client.check_collected_history(self.cancel, device, channel)
                 history_error = False

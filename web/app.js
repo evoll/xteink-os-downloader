@@ -1,5 +1,5 @@
-import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.2";
-import { initI18n, t } from "./i18n.js?v=0.3.2";
+import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, selectApplicationHistory, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.2-r2";
+import { initI18n, t } from "./i18n.js?v=0.3.2-r2";
 
 initI18n();
 
@@ -75,7 +75,7 @@ function refreshVersionChoices(client, current = null, selected = "") {
   const choices = current ? [current] : [];
   const known = state.downloadMode === "full"
     ? selectArchiveChannel(state.archived, client.device.id, client.channel.id)
-    : [...state.collected.filter((item) => item.device.id === client.device.id && item.channel.id === client.channel.id), ...state.archived.filter((item) => item.channel.id === client.channel.id), ...cached];
+    : selectApplicationHistory([...state.collected, ...cached], client.device.id, client.channel.id);
   for (const release of known) {
     if (!choices.some((item) => item.version === release.version && item.device.id === release.device.id && (state.downloadMode !== "full" || item.url === release.url))) choices.push(release);
   }
@@ -155,21 +155,19 @@ async function checkRelease() {
     let currentError = null;
     try { release = await client.check(state.controller.signal); }
     catch (error) { if (error?.name === "AbortError") throw error; currentError = error; }
-    let archiveError = false;
-    try { state.archived = await client.checkArchive(state.controller.signal); }
-    catch (error) { if (error?.name === "AbortError") throw error; state.archived = []; archiveError = true; }
+    state.archived = [];
     let historyError = false;
     try { state.collected = await client.checkCollectedHistory(state.controller.signal); }
     catch (error) { if (error?.name === "AbortError") throw error; state.collected = []; historyError = true; }
     if (!release) {
       refreshVersionChoices(client);
-      const firstArchive = state.archived.find((item) => item.channel.id === client.channel.id) || state.collected[0];
+      const firstArchive = selectApplicationHistory([...state.collected, ...history.list(client)], client.device.id, client.channel.id)[0];
       if (firstArchive) {
         refreshVersionChoices(client, null, firstArchive.version);
         showRelease(firstArchive);
         status(currentError ? t("Не удалось получить текущую версию API, но архивные версии доступны.") : t("Официальный API не сообщил о новой прошивке. Доступны версии из архива проекта."), "warn");
       } else if (currentError) throw currentError;
-      else status(archiveError && historyError ? t("Официальный API и архив версий недоступны.") : t("Официальный API не сообщил о доступной прошивке."), "warn");
+      else status(historyError ? t("Официальный API и архив версий недоступны.") : t("Официальный API не сообщил о доступной прошивке."), "warn");
       return;
     }
     state.latestVersion = release.version;
