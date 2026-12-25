@@ -209,50 +209,30 @@ test("extracts and verifies app0 from a full archive image", async () => {
   assert.equal(verified.info.plainSha256.length, 64);
 });
 
-test("full catalog includes both devices even when vendor type and filename differ", async () => {
+test("full images follow the selected device and channel, including Licorice filenames", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
     const parsed = new URL(url);
     const model = parsed.searchParams.get("model_code");
     const classic = model === "ESP32S3_X4_CLA";
-    const timeline = parsed.pathname.includes("firmware-announcements");
-    const payload = timeline ? { success: true, data: { model: { model_code: model }, items: [] } } : {
-      success: true, data: { model: { model_code: model }, items: [{
-        firmware_type: classic ? "xtos" : "xtos_licorice", firmware_type_name: classic ? "XT" : "XT Licorice",
-        version: classic ? "Licorice 20261124" : "26102901", release_channel: "public",
-        file_size: classic ? 6608864 : 6512448, released_at_ts: 1790165468,
-        download_url: "https://fw.cdn-xteink.com/admin_uploads/firmware/full/id/" +
-          (classic ? "Licorice 20261124-X4CLA-PROD-1124_135235_full-29A80203.bin" :
-            "XT Licorice 26102901-X4PRO-EN-PROD-1029_124718_full-2A1886ED.bin")
-      }] }
-    };
-    const response = Response.json(payload);
+    const items = parsed.pathname.includes("firmware-announcements") ? [] : [{
+      firmware_type: classic ? "xtos" : "xtos_licorice", firmware_type_name: classic ? "XT" : "XT Licorice",
+      version: classic ? "Licorice 20261124" : "26102901", release_channel: "public",
+      file_size: classic ? 6608864 : 6512448, released_at_ts: 1790165468,
+      download_url: "https://fw.cdn-xteink.com/admin_uploads/firmware/full/id/" +
+        (classic ? "Licorice 20261124-X4CLA-PROD-1124_135235_full-29A80203.bin" :
+          "XT Licorice 26102901-X4PRO-EN-PROD-1029_124718_full-2A1886ED.bin")
+    }];
+    const response = Response.json({ success: true, data: { model: { model_code: model }, items } });
     Object.defineProperty(response, "url", { value: url });
     return response;
   };
   try {
-    const result = await firmware.getFullCatalog(new AbortController().signal);
-    assert.equal(result.failed, 0);
-    assert.deepEqual(result.items.map(x => [x.device.id, x.version]), [
-      ["x4pro", "26102901"], ["x4classic", "Licorice 20261124"]
-    ]);
-    assert.match(result.items[1].url, /X4CLA/);
-    assert.match(result.items[0].url, /X4PRO/);
-  } finally { globalThis.fetch = originalFetch; }
-});
-
-test("full catalog retains a working model when the other API request fails", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    const parsed = new URL(url);
-    if (parsed.searchParams.get("model_code") === "ESP32S3_X4_CLA") throw new Error("offline");
-    const response = Response.json({ success: true, data: { model: { model_code: "ESP32S3_X4_TL" }, items: [] } });
-    Object.defineProperty(response, "url", { value: url });
-    return response;
-  };
-  try {
-    const result = await firmware.getFullCatalog(new AbortController().signal);
-    assert.equal(result.failed, 1);
-    assert.deepEqual(result.items, []);
+    for (const [device, version] of [["x4pro", "26102901"], ["x4classic", "Licorice 20261124"]]) {
+      const items = await new ReleaseClient(device, "licorice").checkArchive(new AbortController().signal);
+      assert.deepEqual(firmware.selectArchiveChannel(items, device, "licorice").map(x => x.version), [version]);
+      assert.deepEqual(firmware.selectArchiveChannel(items, device, "xtos"), []);
+      assert.deepEqual(firmware.selectArchiveChannel(items, device === "x4pro" ? "x4classic" : "x4pro", "licorice"), []);
+    }
   } finally { globalThis.fetch = originalFetch; }
 });

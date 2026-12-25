@@ -46,7 +46,8 @@ class ArchivedPackage:
 
     @property
     def channel(self):
-        return CHANNELS["xtos" if self.firmware_type == "xtos" else "licorice"]
+        licorice_name = re.match(r"^(?:XT[ _-]+)?Licorice(?:[ _-]|$)", self.filename, re.I)
+        return CHANNELS["xtos" if self.firmware_type == "xtos" and not licorice_name else "licorice"]
 
     @property
     def plain_size(self):

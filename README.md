@@ -4,7 +4,7 @@
 
 An unofficial Windows tool that fetches firmware for the XTEINK X4 Pro and X4 Classic e-readers from the official Global update API and saves it as an app BIN for installation with Rescue OS. A separate Full Images tab can save complete flash images when XT-Cloud publishes them. Choose either Licorice EN (Global, default) or XT/XTOS (Global). The source code is released under the MIT License.
 
-**Desktop and Web Edition v0.3.1.** It adds a VPS collector for current OTA manifests: up to 50 entries per device/channel with official download URLs and matching release notes. The collector stores metadata and links only; it does not download or retain firmware files. It begins collecting after its timer is enabled and cannot restore versions missed before then. Installing the produced BIN on a real device, booting it and choosing a language have not been tested yet.
+**Desktop and Web Edition v0.3.2.** It adds a VPS collector for current OTA manifests: up to 50 entries per device/channel with official download URLs and matching release notes. The collector stores metadata and links only; it does not download or retain firmware files. It begins collecting after its timer is enabled and cannot restore versions missed before then. Installing the produced BIN on a real device, booting it and choosing a language have not been tested yet.
 
 ## Web Edition
 
@@ -13,15 +13,15 @@ An unofficial Windows tool that fetches firmware for the XTEINK X4 Pro and X4 Cl
 
 ## Download
 
-- **Latest stable Windows release:** download the v0.3.1 Windows x64 ZIP and SHA-256 checksum from [Releases](https://github.com/evoll/xteink-os-downloader/releases).
+- Releases contain source code archives only. Build the Windows application from source using the instructions below.
 - [Releases](https://github.com/evoll/xteink-os-downloader/releases)
 - [Manual (English)](https://evoll.github.io/xteink-os-downloader/manual/en/)
 
-GitHub’s “Code → Download ZIP” contains source code only; the compiled Windows application is a separate release asset.
+GitHub source archives do not include a compiled Windows application.
 
 ## Usage
 
-Download the Windows portable ZIP from Releases, extract it, and run `XteinkOSDownloader.exe`. To build from source, follow the Development and Building instructions below.
+Use the web edition on GitHub Pages or build the Windows application from source using the Development and Building instructions below.
 See the [manual](https://evoll.github.io/xteink-os-downloader/manual/en/) for installation notes and what to check.
 
 ![Main window with English UI](docs/images/main-en.jpg)
@@ -109,7 +109,7 @@ A browser edition is available from the GitHub Pages site after the Pages workfl
 
 - **Web firmware downloader:** https://evoll.github.io/xteink-os-downloader/
 - The browser requests the official Global update API, downloads the XOTA directly, decrypts it locally, verifies the selected X4 Pro or X4 Classic image for the chosen Global channel and offers the verified BIN as a browser download.
-- Web Edition `0.3.1` lists the current release, up to 24 browser-cached manifests and up to 50 server-collected OTA releases per device/channel. The Full Images tab lists the official full-package entries for both models independently of the OTA channel, including the original filename. The server collector records metadata and official URLs only; it does not download firmware files.
+- Web Edition `0.3.2` lists the current release, up to 24 browser-cached manifests and up to 50 server-collected OTA releases per device/channel. The Full Images tab lists official packages for the selected device and channel and refreshes automatically when either changes. The server collector records metadata and official URLs only; it does not download firmware files.
 - XT-Cloud's separate firmware-announcements timeline contains historical release notes, but its entries do not provide package download URLs. The clients now match exact version identifiers to show a note alongside an archived BIN when one exists. Unmatched notes remain informational only and are not offered as downloads. The archive itself still contains only the packages returned by XT-Cloud's full-package endpoint.
 - No firmware is stored in this repository or uploaded to GitHub Pages.
 - This is a downloader, not a device flasher: it does not connect to USB/serial and does not write to device flash.

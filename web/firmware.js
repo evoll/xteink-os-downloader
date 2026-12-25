@@ -163,7 +163,10 @@ export class ReleaseClient {
       const key = `${item.firmware_type}:${item.version}:${url.href}`;
       if (seen.has(key)) return null;
       seen.add(key);
-      const channel = CHANNELS[item.firmware_type === "xtos" ? "xtos" : "licorice"];
+      // XT-Cloud sometimes labels a Licorice-named full image as "xtos".
+      // Preserve the vendor type and use the explicit filename for this case.
+      const licoriceName = /^(?:XT[ _-]+)?Licorice(?:[ _-]|$)/i.test(filename);
+      const channel = CHANNELS[item.firmware_type === "xtos" && !licoriceName ? "xtos" : "licorice"];
       return { kind: "archive", device: this.device, channel, version: item.version, url: url.href,
         size: item.file_size, plainSize: item.file_size - ARCHIVE_APP_OFFSET, sha256: checksum.toLowerCase(),
         uploaded: item.released_at_ts ? new Date(item.released_at_ts * 1000).toISOString() : "",
@@ -280,17 +283,8 @@ export class ReleaseClient {
   }
 }
 
-// Full images are a separate catalog. The vendor's firmware_type can differ
-// from the filename, so do not filter this catalog by the OTA channel.
-export async function getFullCatalog(signal) {
-  const results = await Promise.allSettled(Object.keys(DEVICES).map(
-    (id) => new ReleaseClient(id).checkArchive(signal)
-  ));
-  checkAbort(signal);
-  return {
-    items: results.flatMap((result) => result.status === "fulfilled" ? result.value : []),
-    failed: results.filter((result) => result.status === "rejected").length
-  };
+export function selectArchiveChannel(packages, deviceId, channelId) {
+  return packages.filter((item) => item.device.id === deviceId && item.channel.id === channelId);
 }
 
 export async function verifyArchivedImage(image, release, signal) {

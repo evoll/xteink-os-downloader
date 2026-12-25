@@ -1,3 +1,11 @@
+# Xteink OS Downloader v0.3.2
+
+- Full images follow the selected device and channel. Changing either automatically refreshes the catalog.
+- Licorice-named archive files are shown under Licorice when XT-Cloud reports the generic XT type.
+- Releases contain source archives only. Web Edition is published through GitHub Pages.
+
+---
+
 # Xteink OS Downloader v0.3.1
 
 - Firmware version history for X4 Pro and X4 Classic, with up to 50 collected records per device/channel. The collector stores links and metadata only.

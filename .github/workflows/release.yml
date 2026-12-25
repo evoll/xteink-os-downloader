@@ -1,67 +1,32 @@
-name: Xteink OS Downloader release
+name: Source release
 
 on:
   push:
-    branches:
-      - "release-v0.3.1"
+    branches: [release-v0.3.2]
 
 permissions:
   contents: write
 
 jobs:
-  build-and-release:
-    runs-on: windows-latest
-    timeout-minutes: 30
+  publish:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
-      - name: Set up Python
-        uses: actions/setup-python@bb5e5575e12eb054fcabfc659449102a2e4d0c9d # v7
-        with:
-          python-version: '3.10.11'
-          architecture: x64
-          cache: pip
-      - name: Install build dependencies
-        run: python -m pip install -r requirements-build.txt
-      - name: Build Windows portable package
-        env:
-          PYTHONUTF8: '1'
-        run: |
-          python tools/build.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify packages
-        shell: bash
-        run: |
-          cd dist
-          sha256sum --check XteinkOSDownloader-v0.3.1-windows-x64.zip.sha256
-          python - <<'PY'
-          import zipfile
-          with zipfile.ZipFile("XteinkOSDownloader-v0.3.1-windows-x64.zip") as z:
-              assert not any(n.endswith("はじめに.txt") for n in z.namelist())
-              assert any(n.endswith("XteinkOSDownloader.exe") for n in z.namelist())
-          PY
-      - name: Publish v0.3.1 release
+      - name: Publish source-only release
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create v0.3.1 --target "${GITHUB_SHA}" \
-            dist/XteinkOSDownloader-v0.3.1-windows-x64.zip \
-            dist/XteinkOSDownloader-v0.3.1-windows-x64.zip.sha256 \
-            --title "Xteink OS Downloader v0.3.1" \
-            --notes-file .github/release-notes-v0.3.1.md --latest
-      - name: Remove obsolete v0.3.0 binaries after publication
+          gh release create v0.3.2 --target "${GITHUB_SHA}" --title "Xteink OS Downloader v0.3.2" --notes "Full images now follow the selected device and channel. Changing either automatically refreshes the catalog. Releases contain source archives only. Web Edition is published on GitHub Pages." --latest
+      - name: Remove obsolete v0.3.1 binary assets
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release view v0.3.1 --json assets --jq '.assets[].name' > release-assets.txt
-          for asset in XteinkOSDownloader-v0.3.1-windows-x64.zip XteinkOSDownloader-v0.3.1-windows-x64.zip.sha256; do
-            grep -Fxq "$asset" release-assets.txt
-          done
-          gh release view v0.3.0 --json assets --jq '.assets[].name' > old-assets.txt
-          for asset in XteinkOSDownloader-v0.3.0-windows-x64.zip XteinkOSDownloader-v0.3.0-windows-x64.zip.sha256; do
+          set -eu
+          gh release view v0.3.2 --json tagName --jq '.tagName' | grep -Fx v0.3.2
+          gh release view v0.3.1 --json assets --jq '.assets[].name' > old-assets.txt
+          for asset in XteinkOSDownloader-v0.3.1-windows-x64.zip XteinkOSDownloader-v0.3.1-windows-x64.zip.sha256 XteinkOSDownloader-v0.3.1-web.zip XteinkOSDownloader-v0.3.1-web.zip.sha256; do
             if grep -Fxq "$asset" old-assets.txt; then
-              gh release delete-asset v0.3.0 "$asset" --yes
+              gh release delete-asset v0.3.1 "$asset" --yes
             fi
           done

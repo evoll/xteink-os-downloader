@@ -98,6 +98,7 @@ class ArchiveTests(unittest.TestCase):
                             download_url="https://overseas-cdn-file.xteink.com/admin_uploads/firmware/full/202611/24/id/Licorice-X4CLA_full-ABC123.bin"),
             X4_CLASSIC)
         self.assertEqual(package.device, X4_CLASSIC)
+        self.assertEqual(package.channel.id, "licorice")
 
     def test_rejects_mismatched_model(self):
         with self.assertRaises(AppError):

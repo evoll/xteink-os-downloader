@@ -1,11 +1,10 @@
-Xteink OS Downloader v0.3.1 (portable release)
+Xteink OS Downloader v0.3.2 (source release)
 
 This fork supports XTEINK X4 Pro and X4 Classic and two Global firmware channels:
 - Licorice EN (Global) — default
 - XT/XTOS (Global)
 
-The Windows portable ZIP is built from this repository's current source. Extract the whole ZIP to a writable folder, then run XteinkOSDownloader.exe.
-You don't need to install Python. Settings are saved next to the EXE.
+Build the Windows application from source using the README.md instructions. Settings are saved next to the EXE.
 The UI is available in Japanese, English and Russian. It follows the Windows display language by default.
 To change it: Settings > 表示言語 / Language, then restart the app.
 
@@ -25,5 +24,5 @@ Target: X4 Pro / X4 Classic, selected Global channel.
 Unofficial tool. It downloads and verifies firmware but does not write to the device or change its region setting.
 Installing or booting the produced BIN on a real device has not been verified.
 The app is released under the MIT License. See LICENSE and THIRD_PARTY_NOTICES.md.
-Source and releases: https://github.com/evoll/licorice-en-downloader
-Online manual: https://evoll.github.io/licorice-en-downloader/manual/en/
+Source and releases: https://github.com/evoll/xteink-os-downloader
+Online manual: https://evoll.github.io/xteink-os-downloader/manual/en/

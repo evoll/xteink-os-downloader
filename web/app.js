@@ -1,5 +1,5 @@
-import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, getFullCatalog, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.1-catalog1";
-import { initI18n, t } from "./i18n.js?v=0.3.1-catalog1";
+import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.2";
+import { initI18n, t } from "./i18n.js?v=0.3.2";
 
 initI18n();
 
@@ -15,7 +15,6 @@ $("channelSelect").value = state.channelId;
 $("deviceName").textContent = DEVICES[state.deviceId].name;
 $("versionSelect").setAttribute("aria-label", t("Версия прошивки"));
 function updateDeviceTag() {
-  if (state.downloadMode === "full") { $("deviceTag").textContent = t("Полные образы"); return; }
   $("deviceTag").textContent = t("Неофициальный проект · {device} · {channel}").replace("{device}", DEVICES[state.deviceId].name).replace("{channel}", CHANNELS[state.channelId].name);
 }
 updateDeviceTag();
@@ -31,6 +30,7 @@ function bytes(n) {
 }
 function resetRelease() {
   state.release = null;
+  $("archiveFilenameRow").classList.add("hidden");
   state.latestVersion = null;
   $("fileInfo").textContent = "";
   $("verifiedDownload").classList.add("hidden");
@@ -46,8 +46,8 @@ function setCancelable(value) { $("cancelButton").disabled = !value; }
 function scheduleStageHint() { return setTimeout(() => { if (state.busy) status(t("Проверка образа выполняется локально…")); }, 1500); }
 function setBusy(value) {
   state.busy = value;
-  $("deviceSelect").disabled = value || state.downloadMode === "full";
-  $("channelSelect").disabled = value || state.downloadMode === "full";
+  $("deviceSelect").disabled = value;
+  $("channelSelect").disabled = value;
   $("versionSelect").disabled = value || state.releasesByVersion.size === 0;
   $("checkButton").disabled = value;
   $("downloadButton").disabled = value || !state.release;
@@ -56,16 +56,15 @@ function clientForSelection() { return new ReleaseClient(state.deviceId, state.c
 function setDownloadMode(mode) {
   if (state.busy || !["app", "full"].includes(mode)) return;
   state.downloadMode = mode;
+  state.archived = [];
   updateDeviceTag();
-  $("deviceSelect").disabled = mode === "full";
-  $("channelSelect").disabled = mode === "full";
   $("deviceName").textContent = DEVICES[state.deviceId].name;
   $("appTab").setAttribute("aria-selected", String(mode === "app"));
   $("fullTab").setAttribute("aria-selected", String(mode === "full"));
   $("firmwarePanel").setAttribute("aria-labelledby", mode === "full" ? "fullTab" : "appTab");
   $("downloadButton").textContent = t(mode === "full" ? "Скачать полный flash-образ" : "Скачать проверенный BIN");
   $("imageSize").previousElementSibling.textContent = t(mode === "full" ? "Размер полного образа" : "Размер BIN");
-  $("modeInfo").textContent = t(mode === "full" ? "Полный каталог показывает образы всех моделей независимо от канала. Модель и имя файла указаны в списке. Доступны только файлы, опубликованные производителем." : "BIN приложения: получить файл app0 из OTA или официального архивного образа.");
+  $("modeInfo").textContent = t(mode === "full" ? "Полные образы показаны для выбранного устройства и канала. Канал архивного образа определяется по данным API и имени файла." : "BIN приложения: получить файл app0 из OTA или официального архивного образа.");
   $("formatValue").textContent = t(mode === "full" ? "Полный бинарный образ ESP32-S3" : "XOTA encrypted_v1 или официальный архив");
   resetRelease();
   refreshVersionChoices(clientForSelection());
@@ -75,7 +74,7 @@ function refreshVersionChoices(client, current = null, selected = "") {
   const cached = history.list(client);
   const choices = current ? [current] : [];
   const known = state.downloadMode === "full"
-    ? state.archived
+    ? selectArchiveChannel(state.archived, client.device.id, client.channel.id)
     : [...state.collected.filter((item) => item.device.id === client.device.id && item.channel.id === client.channel.id), ...state.archived.filter((item) => item.channel.id === client.channel.id), ...cached];
   for (const release of known) {
     if (!choices.some((item) => item.version === release.version && item.device.id === release.device.id && (state.downloadMode !== "full" || item.url === release.url))) choices.push(release);
@@ -96,7 +95,7 @@ function refreshVersionChoices(client, current = null, selected = "") {
   for (const release of choices) {
     const option = document.createElement("option");
     option.value = releaseKey(release);
-    option.textContent = (state.downloadMode === "full" ? release.device.name + " · " : "") + release.version + (release.kind === "archive" ? ` — ${t("официальный архив")}: ${release.firmwareTypeName}${state.downloadMode === "full" ? " · " + decodeURIComponent(new URL(release.url).pathname.split("/").at(-1)) : ""}` : release.kind === "collected" ? ` — ${t("зафиксировано сервером")}` : release.version === state.latestVersion ? ` — ${t("текущая версия API")}` : ` — ${t("сохранена в этом браузере")}`);
+    option.textContent = (state.downloadMode === "full" ? release.device.name + " · " : "") + release.version + (release.kind === "archive" ? ` — ${t("официальный архив")}: ${state.downloadMode === "full" ? release.channel.name : release.firmwareTypeName}` : release.kind === "collected" ? ` — ${t("зафиксировано сервером")}` : release.version === state.latestVersion ? ` — ${t("текущая версия API")}` : ` — ${t("сохранена в этом браузере")}`);
     select.append(option);
   }
   const selectedRelease = [...state.releasesByVersion.entries()].find(([key, release]) => key === selected || release.url === selected || release.version === selected);
@@ -109,6 +108,8 @@ function showRelease(release) {
   $("packageSize").textContent = bytes(release.size);
   $("imageSize").textContent = bytes(state.downloadMode === "full" ? release.size : release.plainSize);
   $("deviceName").textContent = state.downloadMode === "full" ? release.device.name : DEVICES[state.deviceId].name;
+  $("archiveFilenameRow").classList.toggle("hidden", state.downloadMode !== "full");
+  $("archiveFilename").textContent = state.downloadMode === "full" ? decodeURIComponent(new URL(release.url).pathname.split("/").at(-1)) : "";
   $("uploaded").textContent = release.uploaded || t("Не указана API");
   $("sha").textContent = release.sha256 || t("Источник не опубликовал SHA-256");
   $("changelog").textContent = release.changelog || t("Описание обновления отсутствует.");
@@ -133,20 +134,20 @@ async function checkRelease() {
   if (state.busy) return;
   setBusy(true); state.controller = new AbortController(); setCancelable(true);
   resetRelease();
+  if (state.downloadMode === "full") state.archived = [];
   const client = clientForSelection();
   refreshVersionChoices(client);
   $("progress").classList.add("hidden"); status(t("Запрос к официальному Global API…"));
   try {
     if (state.downloadMode === "full") {
-      const catalog = await getFullCatalog(state.controller.signal);
-      state.archived = catalog.items;
-      const available = state.archived;
+      state.archived = await client.checkArchive(state.controller.signal);
+      const available = selectArchiveChannel(state.archived, client.device.id, client.channel.id);
       refreshVersionChoices(client, null, available[0]?.url || "");
       if (available[0]) {
         showRelease(available[0]);
-        status(catalog.failed ? t("Часть каталогов недоступна.") : t("Официальные полные образы доступны для всех опубликованных моделей."), catalog.failed ? "warn" : "");
+        status(t("Официальный полный flash-образ доступен. После проверки файл будет сохранён целиком."));
       } else {
-        status(catalog.failed ? t("Не удалось получить часть каталогов полных образов.") : t("В официальном каталоге нет полных образов."), "warn");
+        status(t("В официальном каталоге нет полного образа для выбранного устройства и канала."), "warn");
       }
       return;
     }
@@ -326,6 +327,7 @@ $("xotaFileInput").addEventListener("change", (event) => verifyLocalXota(event.t
 $("channelSelect").addEventListener("change", () => {
   if (state.busy) return;
   state.channelId = $("channelSelect").value;
+  state.archived = [];
   try { localStorage.setItem("licorice-channel", state.channelId); } catch {}
   resetRelease();
   refreshVersionChoices(clientForSelection());
@@ -349,7 +351,7 @@ window.addEventListener("licorice-language-change", () => {
   $("versionSelect").setAttribute("aria-label", t("Версия прошивки"));
   $("downloadButton").textContent = t(state.downloadMode === "full" ? "Скачать полный flash-образ" : "Скачать проверенный BIN");
   $("imageSize").previousElementSibling.textContent = t(state.downloadMode === "full" ? "Размер полного образа" : "Размер BIN");
-  $("modeInfo").textContent = t(state.downloadMode === "full" ? "Полный каталог показывает образы всех моделей независимо от канала. Модель и имя файла указаны в списке. Доступны только файлы, опубликованные производителем." : "BIN приложения: получить файл app0 из OTA или официального архивного образа.");
+  $("modeInfo").textContent = t(state.downloadMode === "full" ? "Полные образы показаны для выбранного устройства и канала. Канал архивного образа определяется по данным API и имени файла." : "BIN приложения: получить файл app0 из OTA или официального архивного образа.");
   $("formatValue").textContent = t(state.downloadMode === "full" ? "Полный бинарный образ ESP32-S3" : "XOTA encrypted_v1 или официальный архив");
   const selected = $("versionSelect").value;
   refreshVersionChoices(clientForSelection(), state.release?.kind === "archive" ? null : state.release, selected);

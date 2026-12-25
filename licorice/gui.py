@@ -333,7 +333,7 @@ class Application:
         key = (self.settings.device_id, self.settings.channel_id)
         archived = self.archive_history.get(key, [])
         if self.download_mode == "full":
-            return self.full_history.get(self.settings.device_id, [])
+            return [item for item in self.full_history.get(self.settings.device_id, []) if item.channel.id == key[1]]
         return self.release_history.get(key, []) + self.shared_history.get(key, []) + archived
 
     def _refresh_version_choices(self, selected_version=None):
@@ -555,8 +555,7 @@ class Application:
                         key = (self.settings.device_id, self.settings.channel_id)
                         self.full_history[key[0]] = archived
                         self.archive_history[key] = [item for item in archived if item.channel.id == key[1]]
-                        if self.download_mode != "full":
-                            archived = self.archive_history[key]
+                        archived = self.archive_history[key]
                         self.shared_history[key] = collected
                         self.shared_release_keys = {(item.device.id, item.channel.id, item.version)
                                                     for releases in self.shared_history.values() for item in releases}
