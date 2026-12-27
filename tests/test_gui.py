@@ -52,6 +52,7 @@ class GuiTests(unittest.TestCase):
         inspect(self.app.download_button.master.master)
 
     def test_no_update_removes_previous_release(self):
+        self.app.global_history = []
         _, release, _, _ = sample()
         self.app.release = release
         self.app.busy = True
@@ -66,6 +67,7 @@ class GuiTests(unittest.TestCase):
         self.assertIn(tr("\n配布情報：更新なし"), self.app.report)
 
     def test_version_selector_restores_only_matching_cached_profile(self):
+        self.app.global_history = []
         _, release, _, _ = sample()
         older = replace(release, version="26111201")
         self.app._remember_release(older)
@@ -82,6 +84,22 @@ class GuiTests(unittest.TestCase):
         self.app.latest_version = None
         self.app._refresh_version_choices()
         self.assertEqual(self.app.release_options, {})
+
+    def test_global_history_is_available_without_api_and_scoped(self):
+        self.app.busy = True
+        self.app.events.put(("success", ("check", (None, [], [], True, False, True))))
+        self.app.events.put(("idle", None))
+        self.root.after_cancel(self.app.poll_timer)
+        self.app._poll()
+        self.assertTrue(self.app.release.reference)
+        self.assertEqual(self.app.release.device.id, "x4pro")
+        self.assertTrue(all(item.device.id == "x4pro" and item.channel.id == "licorice"
+                            for item in self.app.release_options.values()))
+        self.app.settings.device_id = "x4classic"
+        self.app.release = None
+        self.app._refresh_version_choices()
+        self.assertTrue(all(item.device.id == "x4classic"
+                            for item in self.app.release_options.values()))
 
     def test_error_does_not_expose_output_path(self):
         self.app.events.put(("error", ("network", "通信に失敗しました。")))
