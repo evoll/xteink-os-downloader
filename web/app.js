@@ -1,5 +1,5 @@
-import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, selectApplicationHistory, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.2-r2";
-import { initI18n, t } from "./i18n.js?v=0.3.2-r2";
+import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, selectApplicationHistory, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.3-dev";
+import { initI18n, t } from "./i18n.js?v=0.3.3-dev";
 
 initI18n();
 
@@ -9,6 +9,12 @@ try { if (["x4pro", "x4classic"].includes(localStorage.getItem("licorice-device"
 let savedChannel = DEFAULT_CHANNEL;
 try { if (Object.hasOwn(CHANNELS, localStorage.getItem("licorice-channel"))) savedChannel = localStorage.getItem("licorice-channel"); } catch {}
 const history = new FirmwareHistoryStore();
+let globalCatalog = [];
+const catalogReady = fetch(new URL("./global-history.json", import.meta.url)).then(response => {
+  if (!response.ok) return null;
+  return response.json();
+}).then(data => { if (data?.schema === 1 && Array.isArray(data.entries)) globalCatalog = data.entries.slice(0, 200); }).catch(() => {});
+function globalReleases(client) { return globalCatalog.map(entry => client.parseReference(entry)).filter(Boolean); }
 const state = { release: null, latestVersion: null, releasesByVersion: new Map(), archived: [], collected: [], busy: false, controller: null, deviceId: savedDevice, channelId: savedChannel, verifiedUrl: null, downloadMode: "app" };
 $("deviceSelect").value = state.deviceId;
 $("channelSelect").value = state.channelId;
@@ -75,7 +81,7 @@ function refreshVersionChoices(client, current = null, selected = "") {
   const choices = current ? [current] : [];
   const known = state.downloadMode === "full"
     ? selectArchiveChannel(state.archived, client.device.id, client.channel.id)
-    : selectApplicationHistory([...state.collected, ...cached], client.device.id, client.channel.id);
+    : selectApplicationHistory([...state.collected, ...cached, ...globalReleases(client)], client.device.id, client.channel.id);
   for (const release of known) {
     if (!choices.some((item) => item.version === release.version && item.device.id === release.device.id && (state.downloadMode !== "full" || item.url === release.url))) choices.push(release);
   }
@@ -95,7 +101,7 @@ function refreshVersionChoices(client, current = null, selected = "") {
   for (const release of choices) {
     const option = document.createElement("option");
     option.value = releaseKey(release);
-    option.textContent = (state.downloadMode === "full" ? release.device.name + " · " : "") + release.version + (release.kind === "archive" ? ` — ${t("официальный архив")}: ${state.downloadMode === "full" ? release.channel.name : release.firmwareTypeName}` : release.kind === "collected" ? ` — ${t("зафиксировано сервером")}` : release.version === state.latestVersion ? ` — ${t("текущая версия API")}` : ` — ${t("сохранена в этом браузере")}`);
+    option.textContent = (state.downloadMode === "full" ? release.device.name + " · " : "") + release.version + (release.kind === "archive" ? ` — ${t("официальный архив")}: ${state.downloadMode === "full" ? release.channel.name : release.firmwareTypeName}` : release.kind === "reference" ? ` — ${t("Международный архив ссылок")}` : release.kind === "collected" ? ` — ${t("зафиксировано сервером")}` : release.version === state.latestVersion ? ` — ${t("текущая версия API")}` : ` — ${t("сохранена в этом браузере")}`);
     select.append(option);
   }
   const selectedRelease = [...state.releasesByVersion.entries()].find(([key, release]) => key === selected || release.url === selected || release.version === selected);
@@ -151,6 +157,7 @@ async function checkRelease() {
       }
       return;
     }
+    await catalogReady;
     let release = null;
     let currentError = null;
     try { release = await client.check(state.controller.signal); }
@@ -161,7 +168,7 @@ async function checkRelease() {
     catch (error) { if (error?.name === "AbortError") throw error; state.collected = []; historyError = true; }
     if (!release) {
       refreshVersionChoices(client);
-      const firstArchive = selectApplicationHistory([...state.collected, ...history.list(client)], client.device.id, client.channel.id)[0];
+      const firstArchive = selectApplicationHistory([...state.collected, ...history.list(client), ...globalReleases(client)], client.device.id, client.channel.id)[0];
       if (firstArchive) {
         refreshVersionChoices(client, null, firstArchive.version);
         showRelease(firstArchive);
@@ -261,7 +268,7 @@ async function downloadFirmware() {
       status(t("Полный flash-образ проверен и подготовлен к сохранению: ") + bytes(savedFull.size) + ".");
       return;
     }
-    const saved = await saveVerifiedImage(verified.image, `${state.release.stem}.bin`);
+    const saved = await saveVerifiedImage(verified.image, `${state.release.stem}.bin`, state.release.plainSize ?? undefined);
     $("fileInfo").textContent = t("SHA-256 BIN: ") + verified.info.plainSha256;
     status(t("BIN проверен и подготовлен к сохранению: ") + bytes(saved.size) + ". Нажмите ссылку ниже.");
   } catch (error) {
@@ -293,7 +300,7 @@ async function verifyLocalXota(file) {
   state.controller = controller;
   setCancelable(true);
   try {
-    if (file.size !== state.release.size) throw new Error("Размер выбранного файла не совпадает с каталогом.");
+    if (state.release.size && file.size !== state.release.size) throw new Error("Размер выбранного файла не совпадает с каталогом.");
     status(state.release.kind === "archive" ? t("Проверка выбранного BIN из официального архива…") : t("Проверка выбранного XOTA и локальная расшифровка…"));
     const packageBytes = new Uint8Array(await file.arrayBuffer());
     const verified = state.release.kind === "archive" ? await verifyArchivedImage(packageBytes, state.release, controller.signal) : await extractAndVerify(packageBytes, state.release, controller.signal);

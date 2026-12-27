@@ -147,6 +147,27 @@ export class ReleaseClient {
     checkAbort(signal);
     return packages;
   }
+  parseReference(entry) {
+    if (!entry || entry.device_id !== this.device.id || entry.channel_id !== this.channel.id ||
+        typeof entry.version !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/.test(entry.version) ||
+        typeof entry.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(entry.sha256) ||
+        typeof entry.changelog !== "string" || typeof entry.uploaded !== "string") return null;
+    let url, path;
+    try {
+      url = exactUrl(entry.url, FILE_HOSTS);
+      path = decodePath(url.pathname);
+      const model = this.channel.id === "licorice" ? this.device.licoriceModel : this.device.model;
+      const parts = path.split("/");
+      if (url.search || parts.length !== 7 || parts[1] !== "firmware" || parts[2] !== "encrypted" ||
+          parts[3] !== model || !/^[0-9a-f-]{36}$/i.test(parts[4]) ||
+          parts[5] !== `ota_type_${this.channel.otaType}` || !parts[6].endsWith(".xota") ||
+          !parts[6].toLowerCase().includes(entry.version.toLowerCase().replace(/^v/, ""))) return null;
+    } catch { return null; }
+    return { kind: "reference", device: this.device, channel: this.channel, version: entry.version,
+      url: url.href, size: null, plainSize: null, sha256: entry.sha256.toLowerCase(),
+      uploaded: entry.uploaded.slice(0, 128), changelog: entry.changelog.slice(0, 10000),
+      stem: `XT_${this.channel.filename}_${entry.version}_${this.device.filename}_${this.channel.suffix}` };
+  }
   async checkCollectedHistory(signal) {
     if (!PROXY_BASE_URL) return [];
     const query = new URLSearchParams({ device: this.device.id, channel: this.channel.id });
@@ -216,11 +237,11 @@ export class ReleaseClient {
     else exactUrl(response.url, FILE_HOSTS);
     if (!response.ok) fail(`Сервер загрузки вернул HTTP ${response.status}.`);
     const length = response.headers.get("Content-Length");
-    if (length && Number(length) !== release.size) fail("Размер HTTP-ответа не совпадает с API.");
+    if (release.size && length && Number(length) !== release.size) fail("Размер HTTP-ответа не совпадает с API.");
     if (!response.body) {
       const buffer = new Uint8Array(await response.arrayBuffer());
       checkAbort(signal);
-      if (buffer.length !== release.size) fail("Размер загруженного файла не совпадает с API.");
+      if (release.size ? buffer.length !== release.size : buffer.length > release.device.maxImage + 202) fail("Размер загруженного файла не совпадает с API.");
       progress(buffer.length, release.size); return buffer;
     }
     const reader = response.body.getReader();
@@ -231,10 +252,10 @@ export class ReleaseClient {
       checkAbort(signal);
       if (done) break;
       total += value.length;
-      if (total > release.size) { await reader.cancel(); fail("Загруженный файл превышает ожидаемый размер."); }
+      if (total > (release.size || release.device.maxImage + 202)) { await reader.cancel(); fail("Загруженный файл превышает ожидаемый размер."); }
       chunks.push(value); progress(total, release.size);
     }
-    if (total !== release.size) fail("Загруженный файл неполный.");
+    if (release.size && total !== release.size) fail("Загруженный файл неполный.");
     const result = new Uint8Array(total); let offset = 0;
     for (const chunk of chunks) { checkAbort(signal); result.set(chunk, offset); offset += chunk.length; }
     return result;
@@ -244,7 +265,7 @@ export class ReleaseClient {
 // The application tab accepts only validated OTA manifests, never full images.
 export function selectApplicationHistory(releases, deviceId, channelId) {
   return releases.filter((item) => {
-    if (!item || item.kind === "archive" || !item.manifest ||
+    if (!item || item.kind === "archive" || (!item.manifest && item.kind !== "reference") ||
         item.device?.id !== deviceId || item.channel?.id !== channelId) return false;
     try { return new URL(item.url).pathname.endsWith(".xota"); }
     catch { return false; }
@@ -429,14 +450,16 @@ async function verifyEspImage(image, chip, signal, requireAppDescriptor = true) 
 }
 export async function extractAndVerify(packageBytes, release, signal) {
   checkAbort(signal);
-  if (!(packageBytes instanceof Uint8Array) || packageBytes.length !== release.size ||
+  if (!(packageBytes instanceof Uint8Array) || (release.size && packageBytes.length !== release.size) ||
+      packageBytes.length < 458 || packageBytes.length > release.device.maxImage + 202 ||
       new TextDecoder().decode(packageBytes.subarray(0, 4)) !== "XOTA") fail("Размер или заголовок XOTA некорректен.");
   const device = release.device || DEVICES[DEFAULT_DEVICE];
   const decoded = await aesCtrDecrypt(packageBytes.subarray(20), packageBytes.subarray(4, 20), release.channel?.otaType ?? device.otaType);
   checkAbort(signal);
   const meta = decoded.subarray(0, 182), image = decoded.subarray(182);
   const view = new DataView(meta.buffer, meta.byteOffset, meta.byteLength);
-  if (u32(view, 0) !== release.plainSize || meta[36] !== (release.channel?.otaType ?? device.otaType) || meta[37] !== 0 ||
+  const plainSize = release.plainSize || image.length;
+  if (u32(view, 0) !== plainSize || meta[36] !== (release.channel?.otaType ?? device.otaType) || meta[37] !== 0 ||
       hex(meta.subarray(4, 36)) !== release.sha256) fail("Внутренние метаданные XOTA не совпадают с API.");
   const metadataDevice = cstring(meta.subarray(70, 94), "device");
   const metadataVariant = cstring(meta.subarray(94, 118), "variant");
@@ -450,7 +473,7 @@ export async function extractAndVerify(packageBytes, release, signal) {
   if (metadataVariant !== expectedMetadataVariant) {
     fail(`XOTA package variant mismatch: контейнер ${metadataVariant}, ожидается ${expectedMetadataVariant}.`);
   }
-  if (image.length !== release.plainSize || hex(await digest(image, signal)) !== release.sha256) fail("Размер или SHA-256 BIN не совпадает с API.");
+  if (image.length !== plainSize || hex(await digest(image, signal)) !== release.sha256) fail("Размер или SHA-256 BIN не совпадает с API.");
   checkAbort(signal);
   const info = await verifyEspImage(image, device.chip, signal);
   checkAbort(signal);

@@ -4,7 +4,7 @@
 
 An unofficial Windows tool that fetches firmware for the XTEINK X4 Pro and X4 Classic e-readers from the official Global update API and saves it as an app BIN for installation with Rescue OS. A separate Full Images tab can save complete flash images when XT-Cloud publishes them. Choose either Licorice EN (Global, default) or XT/XTOS (Global). The source code is released under the MIT License.
 
-**Desktop and Web Edition v0.3.2.** It adds a VPS collector for current OTA manifests: up to 50 entries per device/channel with official download URLs and matching release notes. The collector stores metadata and links only; it does not download or retain firmware files. It begins collecting after its timer is enabled and cannot restore versions missed before then. Installing the produced BIN on a real device, booting it and choosing a language have not been tested yet.
+**Development build v0.3.3-dev.** It adds a VPS collector for current OTA manifests: up to 50 entries per device/channel with official download URLs and matching release notes. The collector stores metadata and links only; it does not download or retain firmware files. It begins collecting after its timer is enabled and cannot restore versions missed before then. Installing the produced BIN on a real device, booting it and choosing a language have not been tested yet.
 
 ## Web Edition
 
@@ -13,7 +13,7 @@ An unofficial Windows tool that fetches firmware for the XTEINK X4 Pro and X4 Cl
 
 ## Download
 
-- Download the Windows x64 portable ZIP and SHA-256 for v0.3.2 from Releases. Earlier releases contain source archives only.
+- Development builds are published as prereleases from the dev branch. Stable releases remain separate.
 - [Releases](https://github.com/evoll/xteink-os-downloader/releases)
 - [Manual (English)](https://evoll.github.io/xteink-os-downloader/manual/en/)
 
@@ -109,7 +109,7 @@ A browser edition is available from the GitHub Pages site after the Pages workfl
 
 - **Web firmware downloader:** https://evoll.github.io/xteink-os-downloader/
 - The browser requests the official Global update API, downloads the XOTA directly, decrypts it locally, verifies the selected X4 Pro or X4 Classic image for the chosen Global channel and offers the verified BIN as a browser download.
-- Web Edition `0.3.2` lists the current release, up to 24 browser-cached manifests and up to 50 server-collected OTA releases per device/channel. The Full Images tab lists official packages for the selected device and channel and refreshes automatically when either changes. The server collector records metadata and official URLs only; it does not download firmware files.
+- Web Edition lists the current release, up to 24 browser-cached manifests and up to 50 server-collected OTA releases per device/channel. The Full Images tab lists official packages for the selected device and channel and refreshes automatically when either changes. The server collector records metadata and official URLs only; it does not download firmware files.
 - Full-image descriptions come only from the full-package record. The separate firmware-announcements timeline may provide notes for OTA releases, but is never used to describe full images.
 - No firmware is stored in this repository or uploaded to GitHub Pages.
 - This is a downloader, not a device flasher: it does not connect to USB/serial and does not write to device flash.
@@ -117,3 +117,20 @@ A browser edition is available from the GitHub Pages site after the Pages workfl
 - X4 Classic uses the panel-qualified API model `ESP32S3_X4_CLA_SSD1677`; decrypted XOTA metadata uses bare device type `ESP32S3_X4_CLA` and panel `SSD1677`. See the Russian [profile notes](docs/x4-classic-profile.md).
 
 The Web Edition uses the Web Crypto API (HTTPS/secure context) and a modern browser. See `web/README.md` for implementation details.
+
+### Development workflow
+
+Develop and test on `dev`. Each push to `dev` runs the Windows development
+workflow and publishes an isolated prerelease with a unique tag. GitHub Pages
+continues to deploy only from `main`. Merge into `main` after testing.
+
+The application combines locally cached and server-collected OTA manifests
+with `web/global-history.json`, a link-only snapshot of Global entries from
+[the unofficial XTEINK Firmware Archive](https://xtos-archive.notion.site/XTEINK-Firmware-Archive-43462351328781ddaf08e12e766f2def).
+Entries are scoped by device and channel. Current API and collected manifests
+take precedence over bundled entries with the same version. The snapshot
+contains URLs, published SHA-256 values and captured notes, never firmware
+files. The source does not supply package sizes, so these are shown as unknown
+until download. The XOTA header, device, channel and published SHA-256 are
+checked before saving. Link availability has not been verified by downloading
+firmware. Ambiguous entries and non-Global entries are excluded.

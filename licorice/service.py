@@ -109,7 +109,7 @@ def acquire(release: Release, directory: Path, options: SaveOptions,
                    "checked_at": release.checked, "upload_time_original": release.uploaded,
                    "saved_at": datetime.now(timezone.utc).isoformat(),
                    "xota_size": release.size if not isinstance(release, ArchivedPackage) else None,
-                   "plain_size": release.plain_size,
+                   "plain_size": release.plain_size or len(image),
                    "verification": verification, "change_log": release.changelog}
         try:
             path = directory / (release.stem + ("_FULL" if options.full_image and isinstance(release, ArchivedPackage) else "") + ".json")

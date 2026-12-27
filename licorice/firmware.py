@@ -126,13 +126,14 @@ def extract_archived_app(full_image: bytes, chip: int, max_image: int) -> tuple[
 
 
 def extract_xota(package: bytes, release: Release) -> tuple[bytes, dict]:
-    if len(package) != release.size or package[:4] != b"XOTA":
+    if (release.size and len(package) != release.size) or not 458 <= len(package) <= release.device.max_image + 202 or package[:4] != b"XOTA":
         raise AppError("package", tr("XOTAのサイズまたは先頭の形式が一致しません。"))
     decryptor = Cipher(algorithms.AES(derive_key(release.ota_type)),
                        modes.CTR(package[4:20])).decryptor()
     decoded = decryptor.update(package[20:]) + decryptor.finalize()
     meta, image = decoded[:182], decoded[182:]
-    if (struct.unpack_from("<I", meta)[0] != release.plain_size
+    plain_size = release.plain_size or len(image)
+    if (struct.unpack_from("<I", meta)[0] != plain_size
             or meta[36:38] != bytes((release.ota_type, 0))
             or meta[4:36].hex() != release.sha256):
         raise AppError("metadata", tr("XOTA内部情報と配布情報が一致しません。"))
@@ -140,7 +141,7 @@ def extract_xota(package: bytes, release: Release) -> tuple[bytes, dict]:
     expected_variant = "Licorice" if release.channel.id == "licorice" else release.device.package_variant
     if device != release.device.image_device or variant != expected_variant:
         raise AppError("device", tr("XOTA内部の対象機種が一致しません。"))
-    if len(image) != release.plain_size or hashlib.sha256(image).hexdigest() != release.sha256:
+    if len(image) != plain_size or hashlib.sha256(image).hexdigest() != release.sha256:
         raise AppError("hash", tr("抽出したBINのサイズまたはSHA-256が一致しません。保存を中止しました。"))
     info = verify_esp_image(image, release.device.esp_chip)
     info.update({"metadata_version": _cstring(meta[38:70]), "device_type": device,

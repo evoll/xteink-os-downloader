@@ -13,14 +13,14 @@
       "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#442623513287819ea5a1fed875cf33cb"
     },
     {
-      "device_id": "x4classic",
+      "device_id": "x4pro",
       "channel_id": "licorice",
-      "version": "20261218",
-      "url": "https://fw.cdn-xteink.com/firmware/encrypted/ESP32S3_X4_CLA_Licorice/fd23e63b-3c4d-4edb-ba34-a1fd736cf72c/ota_type_1/Licorice_20261218-X4CLA-PROD-1217_163644-2DBED506.xota",
-      "sha256": "a12501370c50a3ba4a206a32fd1748f0fee19a8ac1f566dbcdce557259e03fe4",
-      "uploaded": "2026-12-17T08:54:14.560737",
-      "changelog": "Reading and Shortcuts\n1.Added the Excerpts feature.\n2.The L+R key combination merges Excerpts into the unified entry for Dictionary/Notes, allowing one-tap switching while reading.\n3.Dictionary word selection now supports moving by line: instead of only selecting words one by one left or right, side buttons can now move by line.\n4.The L+R shortcut now restores the Bluetooth toggle.\nUI and Interaction Improvements\n1.Improved the cross-page boundary logic for the page title button in the top-left corner of the Bookshelf, Apps, and All Files pages.\n2.Improved interactions on pages such as Reading Statistics.",
-      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#4416235132878154a156cba67c8c7235"
+      "version": "26122502",
+      "url": "https://fw.cdn-xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/6a7f972d-509f-46e7-aba3-f586214f3d84/ota_type_1/XT%20Licorice%2026122502-X4PRO-EN-PROD-1225_212934-2CE2DFA3.xota",
+      "sha256": "a7592adc55775a98f77657dfedc1830a2bdf02e11cf0de582f1930c5b7d8f11f",
+      "uploaded": "2026-12-25T13:43:54.715569",
+      "changelog": "[Reading]\n1. Added MOBI e-book support (including formatting styles, table of contents, covers, bookshelf indexing, Cloud Sync, and Calibre/OPDS)\n2. Added automatic foreign-language word hyphenation in footnote popups, comment floating windows, and excerpt menus\n3. Fixed TXT books failing to auto page-turn during background processing, occasional stuck touch gestures, missed landscape excerpts, and page numbers staying stuck near the end of a chapter\n\n[Settings & System]\n1. Pushed books and mini apps now appear on the home screen immediately; fixed cover uploads being capped at 200 items\n2. Fixed custom lock-screen slideshow settings being lost when exiting without going back, selected cards failing to open, images not rotating on schedule, and losing sync after renaming files\n3. Fixed Bluetooth controller pairing compatibility and an issue where cancelling a scan or reconnect left Bluetooth stuck on \"Connecting\"\n4. Fixed an issue where the device would shut down directly if the SD card was temporarily unreadable during a scheduled lock-screen refresh\n\n[Mini Apps]\n1. Added per-app custom font settings with flat-list and font-family browsing (removing the 40-font limit)\n2. Added an \"Auto-check for updates\" toggle and new-version notifications\n3. Fixed corrupted or unreadable save files being overwritten with empty data\n4. Added support for grayscale and transparency rendering effects",
+      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#44162351328781409da4e53617bc9493"
     },
     {
       "device_id": "x4pro",
@@ -33,6 +33,76 @@
       "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#4416235132878186a245f6061d163a5e"
     },
     {
+      "device_id": "x4pro",
+      "channel_id": "licorice",
+      "version": "26122001",
+      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/698e81ca-4a07-45e8-9ad4-76fb94b18759/ota_type_1/XT%20Licorice%2026122001-X4PRO-EN-PROD-1220_164047-2E904FBC.xota",
+      "sha256": "9e33f9278bac6e7ff6883c5d44e0217d59d65c41a376081db393356796cf9f80",
+      "uploaded": "2026-12-20T08:58:36.380072",
+      "changelog": "[Settings & System]\n1. Fixed a faded ink issue on certain displays\n2. Added direct TTF font support for the system UI font with \"Global font anti-aliasing\" (enabled by default; inactive in dark mode)\n3. Improved Power-Saving Mode and fixed short-press power shutdown hangs\n4. Fixed USB-connected shutdown reboot loops, improved 480×800 shutdown display consistency, and enabled internal temperature compensation on supported panels\n5. Improved image and custom shutdown wallpaper loading reliability to avoid caching corrupted images\n[Reading]\n1. Improved TTF/OTF rendering and page-turn speed, and removed redundant refreshes when the status bar is hidden\n2. Added smoother anti-aliased text with consistent grayscale to reading menus, TOC, excerpts, comments, XTC menus, and the dropdown bar\n3. Improved fallback font rendering and text wrapping in popups/previews, and fixed EPUB images briefly showing the previous chapter's image\n4. Improved pure-image EPUB/manga auto-image fallback, scanning speed, and protection against blank screens when hiding images\n[Mini Apps]\n1. Replaced generic cloud/store install errors with clear failure reasons (corrupted package, storage error, unsupported device, or system update required)\n2. Sped up online mini apps with up to 2 reused connections per host (no wait on refresh) and 60s idle cleanup",
+      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43c6235132878114a536c893867facb7"
+    },
+    {
+      "device_id": "x4pro",
+      "channel_id": "licorice",
+      "version": "26121904",
+      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/1f206625-0e61-4ed4-981b-a45e1e74bd2d/ota_type_1/XT%20Licorice%2026121904-X4PRO-EN-PROD-1219_203634-2E90C56D.xota",
+      "sha256": "230beb3bef7b9cc1cc3bd2bef85d2c13a957ce552504e31e3235879a9f42d5f3",
+      "uploaded": "2026-12-19T12:57:52.003154",
+      "changelog": "[Settings & System]\n1. Added direct TTF font support for the system UI font with \"Global font anti-aliasing\" (enabled by default; inactive in dark mode)\n2. Improved Power-Saving Mode and fixed short-press power shutdown hangs\n3. Fixed USB-connected shutdown reboot loops, improved 480×800 shutdown display consistency, and enabled internal temperature compensation on supported panels\n4. Improved image and custom shutdown wallpaper loading reliability to avoid caching corrupted images\n[Reading]\n1. Improved TTF/OTF rendering and page-turn speed, and removed redundant refreshes when the status bar is hidden\n2. Added smoother anti-aliased text with consistent grayscale to reading menus, TOC, excerpts, comments, XTC menus, and the dropdown bar\n3. Improved fallback font rendering and text wrapping in popups/previews, and fixed EPUB images briefly showing the previous chapter's image\n4. Improved pure-image EPUB/manga auto-image fallback, scanning speed, and protection against blank screens when hiding images\n[Mini Apps]\n1. Replaced generic cloud/store install errors with clear failure reasons (corrupted package, storage error, unsupported device, or system update required)\n2. Sped up online mini apps with up to 2 reused connections per host (no wait on refresh) and 60s idle cleanup",
+      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43b623513287815d982ed2b6d46fa4fe"
+    },
+    {
+      "device_id": "x4pro",
+      "channel_id": "licorice",
+      "version": "26121707",
+      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/faf40063-7ab3-4224-b70b-2d6060f04675/ota_type_1/XT%20Licorice%2026121707-X4PRO-EN-PROD-1217_203051-2E3DAE70.xota",
+      "sha256": "b8ce664a08391e8d57328fc5e97484f9beca6d8c1599390e13cde414336dbff0",
+      "uploaded": "2026-12-17T12:54:21.747702",
+      "changelog": "[Settings & System]\n1. Improved touch responsiveness and UI touch hitboxes across the system (including Control Center touch alignment and top-bar menu targets), and significantly sped up lock-screen wallpaper setting and image encoding/decoding in the Image Viewer\n2. Added on-device Home & Lock Screen layout customization (save up to 10 layouts, long-press to switch, customize widgets & lock-screen refresh intervals), and fixed home-screen partial redraws and occasional missed taps after boot\n3. Added local file and folder renaming in the File Manager with automatic migration of reading progress, bookshelf, favorites, and wallpapers, improved long-filename viewing, and released font handles safely before deleting or moving fonts\n4. Added a \"Show frontlight status\" status bar toggle, fixed frontlight sleep channel handling, and sped up CrossPoint reading stats syncing\n[Reading]\n1. Upgraded highlighting, excerpts, and comments with a \"Quick Excerpt\" toggle, precision fine-tuning handles, full-page landscape comment input, cross-page pagination, unified action bar, and delete confirmation dialogs\n2. Improved popup footnotes by prioritizing footnote taps near the top/bookmark area and supporting extra-long footnotes\n3. Added a \"Progress Bar Style: Thin / Thick\" option (keeping the classic thin bar as default) and a \"Show hint when touch is disabled\" toggle\n4. Expanded layout and anti-aliasing +/- touch hitboxes, improved small-size TTF anti-aliasing clarity, and enhanced EPUB low-memory stability\n5. Added chapter/progress navigation support for TXT books, auto-enabled images for image-only manga EPUBs to prevent blank screens, and allowed exiting OPDS via Back/HOME while loading\n​\n6. Added fullscreen illustration viewing while reading EPUBs (long-press an image or pinch open with two fingers to open), supporting two-finger pinch-to-zoom (1× / 1.5× / 2×), drag-to-pan with a minimap indicator, and 90° rotation\n[Mini Apps]\n1. Redesigned the 6-digit install code page with a \"Scan to browse apps\" web store QR entry and session error fixes; added a \"Download Recommended Apps\" button and clickable Cloud Sync explore prompt on the empty app list\n2. Sped up image rendering and 90°/270° rotation while reducing flash/memory footprint; fixed missing Chinese TTF glyphs on first layer draw, device RSA verification, and made system wallpaper folders read-only",
+      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43962351328781adb531dbe48ab4e734"
+    },
+    {
+      "device_id": "x4classic",
+      "channel_id": "licorice",
+      "version": "20261218",
+      "url": "https://fw.cdn-xteink.com/firmware/encrypted/ESP32S3_X4_CLA_Licorice/fd23e63b-3c4d-4edb-ba34-a1fd736cf72c/ota_type_1/Licorice_20261218-X4CLA-PROD-1217_163644-2DBED506.xota",
+      "sha256": "a12501370c50a3ba4a206a32fd1748f0fee19a8ac1f566dbcdce557259e03fe4",
+      "uploaded": "2026-12-17T08:54:14.560737",
+      "changelog": "Reading and Shortcuts\n1.Added the Excerpts feature.\n2.The L+R key combination merges Excerpts into the unified entry for Dictionary/Notes, allowing one-tap switching while reading.\n3.Dictionary word selection now supports moving by line: instead of only selecting words one by one left or right, side buttons can now move by line.\n4.The L+R shortcut now restores the Bluetooth toggle.\nUI and Interaction Improvements\n1.Improved the cross-page boundary logic for the page title button in the top-left corner of the Bookshelf, Apps, and All Files pages.\n2.Improved interactions on pages such as Reading Statistics.",
+      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#4416235132878154a156cba67c8c7235"
+    },
+    {
+      "device_id": "x4pro",
+      "channel_id": "licorice",
+      "version": "26121702",
+      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/faf40063-7ab3-4224-b70b-2d6060f04675/ota_type_1/XT%20Licorice%2026121702-X4PRO-EN-PROD-1217_112544-2E3C1367.xota",
+      "sha256": "8c9fddc02624a7a28da4ead76426f442b2a6f5230d15e546d26b51a66f81c6c6",
+      "uploaded": "2026-12-17T03:46:41.894687",
+      "changelog": "[Settings & System]\n1. Added on-device Home & Lock Screen layout customization (save up to 10 layouts, long-press to switch, customize widgets & lock-screen refresh intervals), and fixed home-screen partial redraws and occasional missed taps after boot\n2. Added local file and folder renaming in the File Manager with automatic migration of reading progress, bookshelf, favorites, and wallpapers, improved long-filename viewing, and released font handles safely before deleting or moving fonts\n3. Added a \"Show frontlight status\" status bar toggle, fixed frontlight sleep channel handling, and sped up CrossPoint reading stats syncing\n\n[Reading]\n1. Upgraded highlighting, excerpts, and comments with a \"Quick Excerpt\" toggle, precision fine-tuning handles, full-page landscape comment input, cross-page pagination, unified action bar, and delete confirmation dialogs\n2. Improved popup footnotes by prioritizing footnote taps near the top/bookmark area and supporting extra-long footnotes\n3. Added a \"Progress Bar Style: Thin / Thick\" option (keeping the classic thin bar as default) and a \"Show hint when touch is disabled\" toggle\n4. Expanded layout and anti-aliasing +/- touch hitboxes, improved small-size TTF anti-aliasing clarity, and enhanced EPUB low-memory stability\n5. Added chapter/progress navigation support for TXT books, auto-enabled images for image-only manga EPUBs to prevent blank screens, and allowed exiting OPDS via Back/HOME while loading\n6. Added fullscreen illustration viewing while reading EPUBs (long-press an image or pinch open with two fingers to open), supporting two-finger pinch-to-zoom (1× / 1.5× / 2×), drag-to-pan with a minimap indicator, and 90° rotation\n\n[Mini Apps]\n​\n1. Redesigned the 6-digit install code page with a \"Scan to browse apps\" web store QR entry and session error fixes; added a \"Download Recommended Apps\" button and clickable Cloud Sync explore prompt on the empty app list\n2. Sped up image rendering and 90°/270° rotation while reducing flash/memory footprint; fixed missing Chinese TTF glyphs on first layer draw, device RSA verification, and made system wallpaper folders read-only",
+      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43962351328781a088bad4425ed35031"
+    },
+    {
+      "device_id": "x4pro",
+      "channel_id": "licorice",
+      "version": "26121201",
+      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/d35f6587-8268-4201-90e1-71565018eb2c/ota_type_1/XT%20Licorice%2026121201-X4PRO-EN-PROD-1212_114625-2C8D1EAA.xota",
+      "sha256": "1683bf57702f9340208746a7092846f71964eff47de83ddbb0f97fce704f457e",
+      "uploaded": "2026-12-12 04:02:45.311246",
+      "changelog": "[Reading]\nAdded excerpt comments: view and edit note cards on the excerpt details page with persistent icons and Cloud Sync support\nAdded Japanese mixed-script and conjugated-word dictionary lookup, with character-by-character selection fine-tuning in the lookup popup\nImproved dictionary index caching, multi-dictionary fallback, and key-based word selection responsiveness\nFixed TTF underline rendering at tight line spacing, text overflow in English reading panels, and inconsistent layout orientation handling\nFixed XTC reading menu progress display and long-press page-turning issues\n\n[Settings & System]\nFixed an issue with taking screenshots in landscape mode\nFixed overlapping borders/buttons in Control Center previews, shifted touch areas, overlapping elements on the factory reset screen, and date/time input validation issues\nFixed accidental touches while swiping on the bookshelf, MOBI file deletion failures, long file paths overflowing the screen, stuck black jump buttons, and accide",
+      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43462351328781e9b9ccee6a548e2844"
+    },
+    {
+      "device_id": "x4classic",
+      "channel_id": "licorice",
+      "version": "20261212",
+      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_CLA_Licorice/143e40be-af28-49b0-9d95-1c5763a850b4/ota_type_1/Licorice_20261212-X4CLA-PROD-1211_141511-2D45BBE4.xota",
+      "sha256": "8ea575723853c43b36a8d0825af6a0f1c0fd0ce63953039b0861f84d158d4647",
+      "uploaded": "2026-12-11 10:59:39.524828",
+      "changelog": "Fixed several issues:\nShort-press unlock is set, but the app still can only be unlocked with a long press\nUnable to scroll up or down within the app\nThe bottom button instructions are not hidden as expected, etc.",
+      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43462351328781cfb3e9e4c5fc664a5c"
+    },
+    {
       "device_id": "x4classic",
       "channel_id": "licorice",
       "version": "20261211",
@@ -41,6 +111,16 @@
       "uploaded": "2026-12-09 13:05:24.899490",
       "changelog": "[Reading]\nNew footnote mode: Switch between footnotes on this page one by one. Single-line footnotes are displayed in a bottom hint bar; press the Back key to exit.\nNew dictionary lookup entry: Word lookup now supports automatic recognition of 2- to 3-word phrases and candidate switching; definitions are displayed with line breaks by word.\nLayout and display: The layout menu now includes options to adjust the top and bottom margins.\n[Settings]\nAutomatic screen calibration: A screen calibration entry has been added to Display & Personalization, and grayscale anti-aliasing and ghosting on the screen have been further optimized.\n[Apps]\nThe app list now supports installing apps by entering a 6-digit installation code.\n[Bug Fixes]\nFixed issues including a flash of “No SD card detected” and “Building index 0%” when entering the bookshelf on startup.",
       "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#434623513287814aa13cc4fa0de528a9"
+    },
+    {
+      "device_id": "x4pro",
+      "channel_id": "licorice",
+      "version": "26120902",
+      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/ab4143bc-97ef-4f09-85ac-3bb3d9fd6717/ota_type_1/XT%20Licorice%2026120902-X4PRO-EN-PROD-1209_195643-2C23671D.xota",
+      "sha256": "56a0cf7d62998c94a858629247716a51a3168e73889de33ebf92736c5bd3a0e8",
+      "uploaded": "2026-12-09 12:10:47.237844",
+      "changelog": "[Settings & System]\nAdded full support for OTF fonts across reading, system font creation, cloud push, file management, and Mini Apps, with optimized font caching and faster rendering\nUnified the USB Mode screen typography and dark capsule exit button across all devices, and streamlined entering USB Mode from the Cloud Sync page without duplicate transition refreshes\nFixed an issue where lazy-loaded toolbox icons could clear the top status bar during partial redraws\nAdded CrossPoint Sync cross-device reading stats (including reading streaks) displayed on the home reading widget, and optimized home stats and sidebar recent-item refresh performance\nCloud Sync download failures now record and display specific error codes in the history popup for easier troubleshooting\nAdded automatic installation of recommended apps and fonts on the next boot with Wi-Fi after a factory reset\nFixed an issue where reinstalling a DRM store book failed to overwrite an old license file that could no longer be dec",
+      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43462351328781e7842cc2e3daa685d5"
     },
     {
       "device_id": "x4pro",
@@ -131,86 +211,6 @@
       "uploaded": "2026-11-17 14:03:25.321309",
       "changelog": "[NEW FEATURES]\n1.After an update, the device restarts on its own, connects to Wi-Fi automatically, and installs several recommended mini-apps: anything already installed is skipped, and they can be launched from the Toolbox.",
       "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#4346235132878180a4b7f28b659dd872"
-    },
-    {
-      "device_id": "x4pro",
-      "channel_id": "licorice",
-      "version": "26120902",
-      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/ab4143bc-97ef-4f09-85ac-3bb3d9fd6717/ota_type_1/XT%20Licorice%2026120902-X4PRO-EN-PROD-1209_195643-2C23671D.xota",
-      "sha256": "56a0cf7d62998c94a858629247716a51a3168e73889de33ebf92736c5bd3a0e8",
-      "uploaded": "2026-12-09 12:10:47.237844",
-      "changelog": "[Settings & System]\nAdded full support for OTF fonts across reading, system font creation, cloud push, file management, and Mini Apps, with optimized font caching and faster rendering\nUnified the USB Mode screen typography and dark capsule exit button across all devices, and streamlined entering USB Mode from the Cloud Sync page without duplicate transition refreshes\nFixed an issue where lazy-loaded toolbox icons could clear the top status bar during partial redraws\nAdded CrossPoint Sync cross-device reading stats (including reading streaks) displayed on the home reading widget, and optimized home stats and sidebar recent-item refresh performance\nCloud Sync download failures now record and display specific error codes in the history popup for easier troubleshooting\nAdded automatic installation of recommended apps and fonts on the next boot with Wi-Fi after a factory reset\nFixed an issue where reinstalling a DRM store book failed to overwrite an old license file that could no longer be dec",
-      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43462351328781e7842cc2e3daa685d5"
-    },
-    {
-      "device_id": "x4pro",
-      "channel_id": "licorice",
-      "version": "26122502",
-      "url": "https://fw.cdn-xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/6a7f972d-509f-46e7-aba3-f586214f3d84/ota_type_1/XT%20Licorice%2026122502-X4PRO-EN-PROD-1225_212934-2CE2DFA3.xota",
-      "sha256": "a7592adc55775a98f77657dfedc1830a2bdf02e11cf0de582f1930c5b7d8f11f",
-      "uploaded": "2026-12-25T13:43:54.715569",
-      "changelog": "[Reading]\n1. Added MOBI e-book support (including formatting styles, table of contents, covers, bookshelf indexing, Cloud Sync, and Calibre/OPDS)\n2. Added automatic foreign-language word hyphenation in footnote popups, comment floating windows, and excerpt menus\n3. Fixed TXT books failing to auto page-turn during background processing, occasional stuck touch gestures, missed landscape excerpts, and page numbers staying stuck near the end of a chapter\n\n[Settings & System]\n1. Pushed books and mini apps now appear on the home screen immediately; fixed cover uploads being capped at 200 items\n2. Fixed custom lock-screen slideshow settings being lost when exiting without going back, selected cards failing to open, images not rotating on schedule, and losing sync after renaming files\n3. Fixed Bluetooth controller pairing compatibility and an issue where cancelling a scan or reconnect left Bluetooth stuck on \"Connecting\"\n4. Fixed an issue where the device would shut down directly if the SD card was temporarily unreadable during a scheduled lock-screen refresh\n\n[Mini Apps]\n1. Added per-app custom font settings with flat-list and font-family browsing (removing the 40-font limit)\n2. Added an \"Auto-check for updates\" toggle and new-version notifications\n3. Fixed corrupted or unreadable save files being overwritten with empty data\n4. Added support for grayscale and transparency rendering effects",
-      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#44162351328781409da4e53617bc9493"
-    },
-    {
-      "device_id": "x4pro",
-      "channel_id": "licorice",
-      "version": "26122001",
-      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/698e81ca-4a07-45e8-9ad4-76fb94b18759/ota_type_1/XT%20Licorice%2026122001-X4PRO-EN-PROD-1220_164047-2E904FBC.xota",
-      "sha256": "9e33f9278bac6e7ff6883c5d44e0217d59d65c41a376081db393356796cf9f80",
-      "uploaded": "2026-12-20T08:58:36.380072",
-      "changelog": "[Settings & System]\n1. Fixed a faded ink issue on certain displays\n2. Added direct TTF font support for the system UI font with \"Global font anti-aliasing\" (enabled by default; inactive in dark mode)\n3. Improved Power-Saving Mode and fixed short-press power shutdown hangs\n4. Fixed USB-connected shutdown reboot loops, improved 480×800 shutdown display consistency, and enabled internal temperature compensation on supported panels\n5. Improved image and custom shutdown wallpaper loading reliability to avoid caching corrupted images\n[Reading]\n1. Improved TTF/OTF rendering and page-turn speed, and removed redundant refreshes when the status bar is hidden\n2. Added smoother anti-aliased text with consistent grayscale to reading menus, TOC, excerpts, comments, XTC menus, and the dropdown bar\n3. Improved fallback font rendering and text wrapping in popups/previews, and fixed EPUB images briefly showing the previous chapter's image\n4. Improved pure-image EPUB/manga auto-image fallback, scanning speed, and protection against blank screens when hiding images\n[Mini Apps]\n1. Replaced generic cloud/store install errors with clear failure reasons (corrupted package, storage error, unsupported device, or system update required)\n2. Sped up online mini apps with up to 2 reused connections per host (no wait on refresh) and 60s idle cleanup",
-      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43c6235132878114a536c893867facb7"
-    },
-    {
-      "device_id": "x4pro",
-      "channel_id": "licorice",
-      "version": "26121904",
-      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/1f206625-0e61-4ed4-981b-a45e1e74bd2d/ota_type_1/XT%20Licorice%2026121904-X4PRO-EN-PROD-1219_203634-2E90C56D.xota",
-      "sha256": "230beb3bef7b9cc1cc3bd2bef85d2c13a957ce552504e31e3235879a9f42d5f3",
-      "uploaded": "2026-12-19T12:57:52.003154",
-      "changelog": "[Settings & System]\n1. Added direct TTF font support for the system UI font with \"Global font anti-aliasing\" (enabled by default; inactive in dark mode)\n2. Improved Power-Saving Mode and fixed short-press power shutdown hangs\n3. Fixed USB-connected shutdown reboot loops, improved 480×800 shutdown display consistency, and enabled internal temperature compensation on supported panels\n4. Improved image and custom shutdown wallpaper loading reliability to avoid caching corrupted images\n[Reading]\n1. Improved TTF/OTF rendering and page-turn speed, and removed redundant refreshes when the status bar is hidden\n2. Added smoother anti-aliased text with consistent grayscale to reading menus, TOC, excerpts, comments, XTC menus, and the dropdown bar\n3. Improved fallback font rendering and text wrapping in popups/previews, and fixed EPUB images briefly showing the previous chapter's image\n4. Improved pure-image EPUB/manga auto-image fallback, scanning speed, and protection against blank screens when hiding images\n[Mini Apps]\n1. Replaced generic cloud/store install errors with clear failure reasons (corrupted package, storage error, unsupported device, or system update required)\n2. Sped up online mini apps with up to 2 reused connections per host (no wait on refresh) and 60s idle cleanup",
-      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43b623513287815d982ed2b6d46fa4fe"
-    },
-    {
-      "device_id": "x4pro",
-      "channel_id": "licorice",
-      "version": "26121707",
-      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/faf40063-7ab3-4224-b70b-2d6060f04675/ota_type_1/XT%20Licorice%2026121707-X4PRO-EN-PROD-1217_203051-2E3DAE70.xota",
-      "sha256": "b8ce664a08391e8d57328fc5e97484f9beca6d8c1599390e13cde414336dbff0",
-      "uploaded": "2026-12-17T12:54:21.747702",
-      "changelog": "[Settings & System]\n1. Improved touch responsiveness and UI touch hitboxes across the system (including Control Center touch alignment and top-bar menu targets), and significantly sped up lock-screen wallpaper setting and image encoding/decoding in the Image Viewer\n2. Added on-device Home & Lock Screen layout customization (save up to 10 layouts, long-press to switch, customize widgets & lock-screen refresh intervals), and fixed home-screen partial redraws and occasional missed taps after boot\n3. Added local file and folder renaming in the File Manager with automatic migration of reading progress, bookshelf, favorites, and wallpapers, improved long-filename viewing, and released font handles safely before deleting or moving fonts\n4. Added a \"Show frontlight status\" status bar toggle, fixed frontlight sleep channel handling, and sped up CrossPoint reading stats syncing\n[Reading]\n1. Upgraded highlighting, excerpts, and comments with a \"Quick Excerpt\" toggle, precision fine-tuning handles, full-page landscape comment input, cross-page pagination, unified action bar, and delete confirmation dialogs\n2. Improved popup footnotes by prioritizing footnote taps near the top/bookmark area and supporting extra-long footnotes\n3. Added a \"Progress Bar Style: Thin / Thick\" option (keeping the classic thin bar as default) and a \"Show hint when touch is disabled\" toggle\n4. Expanded layout and anti-aliasing +/- touch hitboxes, improved small-size TTF anti-aliasing clarity, and enhanced EPUB low-memory stability\n5. Added chapter/progress navigation support for TXT books, auto-enabled images for image-only manga EPUBs to prevent blank screens, and allowed exiting OPDS via Back/HOME while loading\n​\n6. Added fullscreen illustration viewing while reading EPUBs (long-press an image or pinch open with two fingers to open), supporting two-finger pinch-to-zoom (1× / 1.5× / 2×), drag-to-pan with a minimap indicator, and 90° rotation\n[Mini Apps]\n1. Redesigned the 6-digit install code page with a \"Scan to browse apps\" web store QR entry and session error fixes; added a \"Download Recommended Apps\" button and clickable Cloud Sync explore prompt on the empty app list\n2. Sped up image rendering and 90°/270° rotation while reducing flash/memory footprint; fixed missing Chinese TTF glyphs on first layer draw, device RSA verification, and made system wallpaper folders read-only",
-      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43962351328781adb531dbe48ab4e734"
-    },
-    {
-      "device_id": "x4pro",
-      "channel_id": "licorice",
-      "version": "26121702",
-      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/faf40063-7ab3-4224-b70b-2d6060f04675/ota_type_1/XT%20Licorice%2026121702-X4PRO-EN-PROD-1217_112544-2E3C1367.xota",
-      "sha256": "8c9fddc02624a7a28da4ead76426f442b2a6f5230d15e546d26b51a66f81c6c6",
-      "uploaded": "2026-12-17T03:46:41.894687",
-      "changelog": "[Settings & System]\n1. Added on-device Home & Lock Screen layout customization (save up to 10 layouts, long-press to switch, customize widgets & lock-screen refresh intervals), and fixed home-screen partial redraws and occasional missed taps after boot\n2. Added local file and folder renaming in the File Manager with automatic migration of reading progress, bookshelf, favorites, and wallpapers, improved long-filename viewing, and released font handles safely before deleting or moving fonts\n3. Added a \"Show frontlight status\" status bar toggle, fixed frontlight sleep channel handling, and sped up CrossPoint reading stats syncing\n\n[Reading]\n1. Upgraded highlighting, excerpts, and comments with a \"Quick Excerpt\" toggle, precision fine-tuning handles, full-page landscape comment input, cross-page pagination, unified action bar, and delete confirmation dialogs\n2. Improved popup footnotes by prioritizing footnote taps near the top/bookmark area and supporting extra-long footnotes\n3. Added a \"Progress Bar Style: Thin / Thick\" option (keeping the classic thin bar as default) and a \"Show hint when touch is disabled\" toggle\n4. Expanded layout and anti-aliasing +/- touch hitboxes, improved small-size TTF anti-aliasing clarity, and enhanced EPUB low-memory stability\n5. Added chapter/progress navigation support for TXT books, auto-enabled images for image-only manga EPUBs to prevent blank screens, and allowed exiting OPDS via Back/HOME while loading\n6. Added fullscreen illustration viewing while reading EPUBs (long-press an image or pinch open with two fingers to open), supporting two-finger pinch-to-zoom (1× / 1.5× / 2×), drag-to-pan with a minimap indicator, and 90° rotation\n\n[Mini Apps]\n​\n1. Redesigned the 6-digit install code page with a \"Scan to browse apps\" web store QR entry and session error fixes; added a \"Download Recommended Apps\" button and clickable Cloud Sync explore prompt on the empty app list\n2. Sped up image rendering and 90°/270° rotation while reducing flash/memory footprint; fixed missing Chinese TTF glyphs on first layer draw, device RSA verification, and made system wallpaper folders read-only",
-      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43962351328781a088bad4425ed35031"
-    },
-    {
-      "device_id": "x4pro",
-      "channel_id": "licorice",
-      "version": "26121201",
-      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_TL_Licorice/d35f6587-8268-4201-90e1-71565018eb2c/ota_type_1/XT%20Licorice%2026121201-X4PRO-EN-PROD-1212_114625-2C8D1EAA.xota",
-      "sha256": "1683bf57702f9340208746a7092846f71964eff47de83ddbb0f97fce704f457e",
-      "uploaded": "2026-12-12 04:02:45.311246",
-      "changelog": "[Reading]\nAdded excerpt comments: view and edit note cards on the excerpt details page with persistent icons and Cloud Sync support\nAdded Japanese mixed-script and conjugated-word dictionary lookup, with character-by-character selection fine-tuning in the lookup popup\nImproved dictionary index caching, multi-dictionary fallback, and key-based word selection responsiveness\nFixed TTF underline rendering at tight line spacing, text overflow in English reading panels, and inconsistent layout orientation handling\nFixed XTC reading menu progress display and long-press page-turning issues\n\n[Settings & System]\nFixed an issue with taking screenshots in landscape mode\nFixed overlapping borders/buttons in Control Center previews, shifted touch areas, overlapping elements on the factory reset screen, and date/time input validation issues\nFixed accidental touches while swiping on the bookshelf, MOBI file deletion failures, long file paths overflowing the screen, stuck black jump buttons, and accide",
-      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43462351328781e9b9ccee6a548e2844"
-    },
-    {
-      "device_id": "x4classic",
-      "channel_id": "licorice",
-      "version": "20261212",
-      "url": "https://overseas-cdn-file.xteink.com/firmware/encrypted/ESP32S3_X4_CLA_Licorice/143e40be-af28-49b0-9d95-1c5763a850b4/ota_type_1/Licorice_20261212-X4CLA-PROD-1211_141511-2D45BBE4.xota",
-      "sha256": "8ea575723853c43b36a8d0825af6a0f1c0fd0ce63953039b0861f84d158d4647",
-      "uploaded": "2026-12-11 10:59:39.524828",
-      "changelog": "Fixed several issues:\nShort-press unlock is set, but the app still can only be unlocked with a long press\nUnable to scroll up or down within the app\nThe bottom button instructions are not hidden as expected, etc.",
-      "source_url": "https://xtos-archive.notion.site/43462351328781ddaf08e12e766f2def#43462351328781cfb3e9e4c5fc664a5c"
     },
     {
       "device_id": "x4pro",

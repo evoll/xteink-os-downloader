@@ -96,6 +96,7 @@ class Release:
     checked: str
     ota_type: int
     channel: Channel = CHANNELS[DEFAULT_CHANNEL]
+    reference: bool = False
 
     @property
     def stem(self) -> str:

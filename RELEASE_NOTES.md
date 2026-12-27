@@ -1,3 +1,13 @@
+## 0.3.3-dev
+
+- Bundle Global OTA links and captured descriptions from the unofficial XTEINK Firmware Archive.
+- Scope entries by device and channel. Full flash images remain separate.
+- Validate XOTA target, size and published SHA-256 before saving.
+- Publish Windows test prereleases from dev. Pages remains on main.
+
+The snapshot contains links only. Availability of historical downloads has not
+been verified. This is a development build.
+
 ## Исправление 0.3.2
 
 Разделены история OTA/XOTA и каталог полных образов. Полные BIN больше не появляются во вкладке приложения при совпадении версий.

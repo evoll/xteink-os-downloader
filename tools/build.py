@@ -60,7 +60,7 @@ def main():
     icon_path = build / "licorice-app.ico"
     icon.save(icon_path, format="ICO", sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--windowed",
-                    "--icon", str(icon_path), "--name", "XteinkOSDownloader", "--distpath", str(dist / "exe"),
+                    "--add-data", str(BASE / "web" / "global-history.json") + ";.", "--icon", str(icon_path), "--name", "XteinkOSDownloader", "--distpath", str(dist / "exe"),
                     "--workpath", str(build / "pyinstaller"), "--specpath", str(build), str(BASE / "main.py")],
                    cwd=BASE, check=True)
     # A fresh staging directory prevents settings/logs/FW from leaking into ZIPs.

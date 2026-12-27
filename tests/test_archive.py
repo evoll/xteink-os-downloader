@@ -113,5 +113,6 @@ class HistorySeparationTests(unittest.TestCase):
         key = ("x4classic", "licorice")
         app.release_history = {key: [ota]}
         app.shared_history = {}
+        app.global_history = []
         app.archive_history = {key: [full]}
         self.assertEqual(app._current_history(), [ota])

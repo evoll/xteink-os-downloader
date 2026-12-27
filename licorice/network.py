@@ -170,7 +170,7 @@ class Client:
         host = urlsplit(release.url).hostname
         if host not in release.device.file_hosts:
             raise AppError("source", tr("対応する公式HTTPS配布先ではありません。配布情報を再確認してください。"))
-        return self._read(release.url, release.device.file_hosts, release.size, cancel, progress, expected=release.size)
+        return self._read(release.url, release.device.file_hosts, release.size or release.device.max_image + 202, cancel, progress, expected=release.size or None)
 
     def download_archived(self, package, cancel, progress) -> bytes:
         """Fetch one validated raw image from XT-Cloud's full-package archive."""

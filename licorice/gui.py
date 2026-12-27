@@ -18,6 +18,7 @@ from . import APP_NAME, __version__
 from . import i18n
 from .core import AppError, Cancelled, DEVICES, CHANNELS, DEFAULT_CHANNEL, Release
 from .archive import ArchivedPackage, get_history
+from .global_history import load_global_history
 from .i18n import tr
 from .network import Client
 from .service import SaveOptions, acquire, output_paths
@@ -36,6 +37,7 @@ class Application:
         self.release = None
         self.latest_version = None
         self.release_history = {}
+        self.global_history = load_global_history()
         self.shared_history = {}
         self.archive_history = {}
         self.full_history = {}
@@ -334,7 +336,8 @@ class Application:
         archived = self.archive_history.get(key, [])
         if self.download_mode == "full":
             return [item for item in self.full_history.get(self.settings.device_id, []) if item.channel.id == key[1]]
-        return self.release_history.get(key, []) + self.shared_history.get(key, [])
+        return (self.release_history.get(key, []) + self.shared_history.get(key, [])
+                + [item for item in self.global_history if (item.device.id, item.channel.id) == key])
 
     def _refresh_version_choices(self, selected_version=None):
         choices = []
@@ -353,6 +356,8 @@ class Application:
                 suffix = tr("公式アーカイブ · {type}", type=release.firmware_type_name)
                 if self.download_mode == "full":
                     suffix += " · " + release.filename
+            elif release.reference:
+                suffix = tr("外部アーカイブのリンク")
             elif (release.device.id, release.channel.id, release.version) in self.shared_release_keys:
                 suffix = tr("サーバー履歴")
             else:
@@ -391,10 +396,10 @@ class Application:
     def _show_release(self, release):
         self.release = release
         self._refresh_version_choices(release.version)
-        self.release_var.set(tr("{device} ／ {channel}　転送サイズ：{size:,} バイト", device=release.device.name,
+        self.release_var.set(tr("外部アーカイブのリンク") if release.reference else tr("{device} ／ {channel}　転送サイズ：{size:,} バイト", device=release.device.name,
                                 channel=release.channel.name, size=release.size))
         self.time_var.set(tr("確認：{checked}　配布日時（配布元表記）：{uploaded}",
-                             checked=self._local_time(release.checked), uploaded=release.uploaded or tr("不明")))
+                             checked=self._local_time(release.checked) if release.checked else tr("不明"), uploaded=release.uploaded or tr("不明")))
         suffix = "_FULL.bin" if self.download_mode == "full" and isinstance(release, ArchivedPackage) else ".bin"
         self.filename_var.set(tr("保存するファイル：{name}", name=release.stem + suffix))
         self._set_changelog(release.changelog or tr("更新内容の記載はありません。"))
@@ -581,6 +586,14 @@ class Application:
                             self._refresh_version_choices(current.version)
                             self.status_var.set(tr("配布情報を確認しました。保存先を確認し、ダウンロードしてください。") if not current_error else tr("現行版のAPI照会に失敗しました。取得済みの情報から版を選択してください。"))
                             self.report = self._report_header() + tr("\n配布情報の取得：成功")
+                        elif self.download_mode == "app" and any(
+                                (item.device.id, item.channel.id) == key for item in self.global_history) and not collected:
+                            self.release = None
+                            self.latest_version = None
+                            available = self._current_history()
+                            self._show_release(available[0])
+                            self.status_var.set(tr("外部アーカイブのリンク"))
+                            self.report = self._report_header()
                         elif collected:
                             self.release = None
                             self.latest_version = None

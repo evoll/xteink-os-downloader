@@ -238,3 +238,50 @@ test("application history excludes full images even when versions match", () => 
   assert.deepEqual(firmware.selectApplicationHistory([full], "x4classic", "licorice"), []);
   assert.deepEqual(firmware.selectApplicationHistory([ota], "x4pro", "licorice"), []);
 });
+
+test("Global snapshot is scoped and validates every link", async () => {
+  const catalog = JSON.parse(await readFile(new URL("../web/global-history.json", import.meta.url), "utf8"));
+  const keys = new Set();
+  for (const entry of catalog.entries) {
+    const client = new ReleaseClient(entry.device_id, entry.channel_id);
+    const release = client.parseReference(entry);
+    assert.ok(release, entry.version);
+    assert.equal(release.kind, "reference");
+    assert.equal(new ReleaseClient(entry.device_id === "x4pro" ? "x4classic" : "x4pro", entry.channel_id).parseReference(entry), null);
+    assert.equal(client.parseReference({ ...entry, url: "https://evil.example/test.xota" }), null);
+    assert.equal(client.parseReference({ ...entry, sha256: "" }), null);
+    const key = [entry.device_id, entry.channel_id, entry.version].join(":");
+    assert.ok(!keys.has(key)); keys.add(key);
+  }
+  assert.ok(keys.has("x4classic:licorice:20261124"));
+  assert.ok(keys.has("x4pro:xtos:V7.6.8"));
+});
+
+test("link-only XOTA verifies its embedded size, target and published hash", async () => {
+  const { createHash, createCipheriv, webcrypto } = await import("node:crypto");
+  if (!globalThis.crypto) globalThis.crypto = webcrypto;
+  const hash = data => createHash("sha256").update(data).digest();
+  const header = Buffer.alloc(24);
+  header[0] = 0xe9; header[1] = 1; header.writeUInt16LE(9, 12); header[23] = 1;
+  const segment = Buffer.alloc(192);
+  Buffer.from("3254cdab", "hex").copy(segment); segment.write("test", 16); segment.write("sample", 48);
+  const segmentHeader = Buffer.alloc(8); segmentHeader.writeUInt32LE(0x3c000020); segmentHeader.writeUInt32LE(segment.length, 4);
+  const prefix = Buffer.concat([header, segmentHeader, segment]);
+  const padding = Buffer.alloc((15 - prefix.length % 16 + 16) % 16);
+  const checksum = segment.reduce((value, byte) => value ^ byte, 0xef);
+  const body = Buffer.concat([prefix, padding, Buffer.from([checksum])]);
+  const image = Buffer.concat([body, hash(body)]);
+  const meta = Buffer.alloc(182); meta.writeUInt32LE(image.length); hash(image).copy(meta, 4);
+  meta[36] = 1; meta.write("ESP32S3_X4_TL", 70); meta.write("Licorice", 94);
+  const table = Buffer.from("ea915660e42d5176c2333dea482a53fa", "hex");
+  const key = Buffer.from(table.map((value, i) => value ^ ((17 * i - 0x5b) & 255)));
+  const iv = Buffer.alloc(16, 1); const cipher = createCipheriv("aes-128-ctr", key, iv);
+  const packet = Buffer.concat([Buffer.from("XOTA"), iv, cipher.update(Buffer.concat([meta, image])), cipher.final()]);
+  const catalog = JSON.parse(await readFile(new URL("../web/global-history.json", import.meta.url), "utf8"));
+  const reference = new ReleaseClient().parseReference(catalog.entries[0]);
+  const release = { ...reference, sha256: hash(image).toString("hex") };
+  const verified = await firmware.extractAndVerify(packet, release);
+  assert.deepEqual(Buffer.from(verified.image), image);
+  await assert.rejects(firmware.extractAndVerify(packet, { ...release, sha256: "0".repeat(64) }));
+  await assert.rejects(firmware.extractAndVerify(packet.subarray(0, -1), release));
+});
