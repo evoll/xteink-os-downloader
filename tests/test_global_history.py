@@ -19,7 +19,7 @@ class GlobalHistoryTests(unittest.TestCase):
         self.assertEqual(len(releases), len(data["entries"]))
         keys = {(r.device.id, r.channel.id, r.version) for r in releases}
         self.assertEqual(len(keys), len(releases))
-        self.assertTrue(all(r.reference and r.size == 0 for r in releases))
+        self.assertTrue(all(r.reference and r.size >= 458 and r.plain_size == r.size - 202 for r in releases))
         self.assertIn(("x4classic", "licorice", "20261124"), keys)
         self.assertIn(("x4pro", "xtos", "V7.6.8"), keys)
 

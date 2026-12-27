@@ -163,8 +163,10 @@ export class ReleaseClient {
           parts[5] !== `ota_type_${this.channel.otaType}` || !parts[6].endsWith(".xota") ||
           !parts[6].toLowerCase().includes(entry.version.toLowerCase().replace(/^v/, ""))) return null;
     } catch { return null; }
+    const size = Number.isSafeInteger(entry.xota_size) && entry.xota_size >= 458 &&
+      entry.xota_size <= this.device.maxImage + 202 ? entry.xota_size : null;
     return { kind: "reference", device: this.device, channel: this.channel, version: entry.version,
-      url: url.href, size: null, plainSize: null, sha256: entry.sha256.toLowerCase(),
+      url: url.href, size, plainSize: size ? size - 202 : null, sha256: entry.sha256.toLowerCase(),
       uploaded: entry.uploaded.slice(0, 128), changelog: entry.changelog.slice(0, 10000),
       stem: `XT_${this.channel.filename}_${entry.version}_${this.device.filename}_${this.channel.suffix}` };
   }

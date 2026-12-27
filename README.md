@@ -130,7 +130,8 @@ with `web/global-history.json`, a link-only snapshot of Global entries from
 Entries are scoped by device and channel. Current API and collected manifests
 take precedence over bundled entries with the same version. The snapshot
 contains URLs, published SHA-256 values and captured notes, never firmware
-files. The source does not supply package sizes, so these are shown as unknown
-until download. The XOTA header, device, channel and published SHA-256 are
+files. Package sizes in the snapshot come from CDN HTTP HEAD responses. BIN sizes
+are inferred by subtracting the XOTA overhead and verified on download.
+The XOTA header, device, channel and published SHA-256 are
 checked before saving. Link availability has not been verified by downloading
 firmware. Ambiguous entries and non-Global entries are excluded.

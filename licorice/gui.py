@@ -396,7 +396,7 @@ class Application:
     def _show_release(self, release):
         self.release = release
         self._refresh_version_choices(release.version)
-        self.release_var.set(tr("外部アーカイブのリンク") if release.reference else tr("{device} ／ {channel}　転送サイズ：{size:,} バイト", device=release.device.name,
+        self.release_var.set(tr("外部アーカイブのリンク") if getattr(release, "reference", False) and not release.size else tr("{device} ／ {channel}　転送サイズ：{size:,} バイト", device=release.device.name,
                                 channel=release.channel.name, size=release.size))
         self.time_var.set(tr("確認：{checked}　配布日時（配布元表記）：{uploaded}",
                              checked=self._local_time(release.checked) if release.checked else tr("不明"), uploaded=release.uploaded or tr("不明")))

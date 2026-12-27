@@ -61,6 +61,7 @@
     <div class="row hidden" id="archiveFilenameRow"><span class="label" data-i18n="Имя файла">Имя файла</span><span class="value" id="archiveFilename" style="overflow-wrap:anywhere">—</span></div>
     <div class="row"><span class="label">Размер пакета</span><span class="value" id="packageSize">—</span></div>
     <div class="row"><span class="label">Размер BIN</span><span class="value" id="imageSize">—</span></div>
+    <p id="sizeHint" class="small hidden"></p>
     <div class="row"><span class="label">Дата публикации</span><span class="value" id="uploaded">—</span></div>
     <h3>Описание обновления</h3>
     <div id="changelog" class="changelog">Нажмите «Проверить обновления».</div>
@@ -109,6 +110,6 @@
   // Production CORS bridge; keep this before app.js so firmware.js can read it.
   globalThis.LICORICE_PROXY_BASE_URL = "https://crs-proxy.awg-home.ru";
 </script>
-<script type="module" src="./app.js?v=0.3.3-dev"></script>
+<script type="module" src="./app.js?v=0.3.3-dev-r2"></script>
 </body>
 </html>

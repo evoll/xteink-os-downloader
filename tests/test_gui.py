@@ -101,6 +101,17 @@ class GuiTests(unittest.TestCase):
         self.assertTrue(all(item.device.id == "x4classic"
                             for item in self.app.release_options.values()))
 
+    def test_full_image_can_be_displayed_without_reference_flag(self):
+        from test_archive import archive_payload
+        from licorice.archive import ArchivedPackage
+        from licorice.core import X4_PRO
+        package = ArchivedPackage.parse_history(archive_payload(), X4_PRO)[0]
+        self.app.download_mode = "full"
+        self.app.full_history["x4pro"] = [package]
+        self.app._show_release(package)
+        self.assertIs(self.app.release, package)
+        self.assertIn("6", self.app.release_var.get())
+
     def test_error_does_not_expose_output_path(self):
         self.app.events.put(("error", ("network", "通信に失敗しました。")))
         self.root.after_cancel(self.app.poll_timer)

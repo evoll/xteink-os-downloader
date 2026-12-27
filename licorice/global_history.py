@@ -36,9 +36,12 @@ def parse_reference(entry: object) -> Release | None:
         note, uploaded = entry.get("changelog", ""), entry.get("uploaded", "")
         if not isinstance(note, str) or not isinstance(uploaded, str):
             return None
-        # The archive has no size manifest. The XOTA header supplies the size
-        # after decryption, and the published plaintext SHA-256 is mandatory.
-        return Release(device, version, url, 0, 0, sha.lower(), note[:10000],
+        # A CDN HEAD response supplies the optional transport size. The
+        # decrypted header and published plaintext hash are checked on download.
+        size = entry.get("xota_size", 0)
+        if type(size) is not int or not 458 <= size <= device.max_image + 202:
+            size = 0
+        return Release(device, version, url, size, size - 202 if size else 0, sha.lower(), note[:10000],
                        uploaded[:128], "", channel.ota_type, channel, True)
     except (KeyError, TypeError, ValueError, AppError):
         return None

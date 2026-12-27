@@ -26,7 +26,7 @@ jobs:
           node --input-type=module --check < web/app.js
           node --input-type=module --check < web/firmware.js
           node --input-type=module --check < web/i18n.js
-          node --test tests/web_firmware.test.mjs
+          node --test tests/web_firmware.test.mjs tests/request_control.test.mjs
           cd proxy
           npm test
       - name: Build Windows portable package

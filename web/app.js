@@ -1,5 +1,6 @@
-import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, selectApplicationHistory, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.3-dev";
-import { initI18n, t } from "./i18n.js?v=0.3.3-dev";
+import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, selectApplicationHistory, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.3-dev-r2";
+import { withDeadline } from "./request-control.js?v=0.3.3-dev-r2";
+import { initI18n, t } from "./i18n.js?v=0.3.3-dev-r2";
 
 initI18n();
 
@@ -10,12 +11,12 @@ let savedChannel = DEFAULT_CHANNEL;
 try { if (Object.hasOwn(CHANNELS, localStorage.getItem("licorice-channel"))) savedChannel = localStorage.getItem("licorice-channel"); } catch {}
 const history = new FirmwareHistoryStore();
 let globalCatalog = [];
-const catalogReady = fetch(new URL("./global-history.json", import.meta.url)).then(response => {
-  if (!response.ok) return null;
-  return response.json();
-}).then(data => { if (data?.schema === 1 && Array.isArray(data.entries)) globalCatalog = data.entries.slice(0, 200); }).catch(() => {});
+const catalogReady = withDeadline(async signal => {
+  const response = await fetch(new URL("./global-history.json", import.meta.url), { signal });
+  return response.ok ? response.json() : null;
+}, null, 8000).then(data => { if (data?.schema === 1 && Array.isArray(data.entries)) globalCatalog = data.entries.slice(0, 200); }).catch(() => {});
 function globalReleases(client) { return globalCatalog.map(entry => client.parseReference(entry)).filter(Boolean); }
-const state = { release: null, latestVersion: null, releasesByVersion: new Map(), archived: [], collected: [], busy: false, controller: null, deviceId: savedDevice, channelId: savedChannel, verifiedUrl: null, downloadMode: "app" };
+const state = { release: null, latestVersion: null, releasesByVersion: new Map(), archived: [], collected: [], busy: false, controller: null, checkController: null, deviceId: savedDevice, channelId: savedChannel, verifiedUrl: null, downloadMode: "app" };
 $("deviceSelect").value = state.deviceId;
 $("channelSelect").value = state.channelId;
 $("deviceName").textContent = DEVICES[state.deviceId].name;
@@ -45,6 +46,7 @@ function resetRelease() {
   $("corsFallback").classList.add("hidden");
   $("xotaFileInput").value = "";
   $("downloadButton").disabled = true;
+  $("sizeHint").classList.add("hidden");
   for (const id of ["packageSize", "imageSize", "uploaded", "sha"]) $(id).textContent = "—";
   $("changelog").textContent = t("Нет актуальной информации.");
 }
@@ -57,10 +59,20 @@ function setBusy(value) {
   $("versionSelect").disabled = value || state.releasesByVersion.size === 0;
   $("checkButton").disabled = value;
   $("downloadButton").disabled = value || !state.release;
+  // Switching tabs cancels a metadata check. Downloads remain cancellable
+  // through the cancel button and cannot be switched mid-save.
+  for (const id of ["appTab", "fullTab"]) $(id).disabled = value && !state.checkController;
 }
 function clientForSelection() { return new ReleaseClient(state.deviceId, state.channelId); }
 function setDownloadMode(mode) {
-  if (state.busy || !["app", "full"].includes(mode)) return;
+  if (!["app", "full"].includes(mode) || state.downloadMode === mode) return;
+  if (state.busy) {
+    if (!state.checkController) return;
+    state.checkController.abort();
+    state.checkController = null;
+    state.controller = null;
+    setBusy(false);
+  }
   state.downloadMode = mode;
   state.archived = [];
   updateDeviceTag();
@@ -113,6 +125,9 @@ function showRelease(release) {
   $("xotaFallbackLink").href = release.url;
   $("packageSize").textContent = bytes(release.size);
   $("imageSize").textContent = bytes(state.downloadMode === "full" ? release.size : release.plainSize);
+  const hint = $("sizeHint");
+  hint.classList.toggle("hidden", release.kind !== "reference");
+  hint.textContent = t(release.size ? "Размер XOTA получен из HTTP-заголовка CDN. Размер BIN рассчитан до проверки контейнера." : "Размер не опубликован. Он будет проверен после загрузки.");
   $("deviceName").textContent = state.downloadMode === "full" ? release.device.name : DEVICES[state.deviceId].name;
   $("archiveFilenameRow").classList.toggle("hidden", state.downloadMode !== "full");
   $("archiveFilename").textContent = state.downloadMode === "full" ? decodeURIComponent(new URL(release.url).pathname.split("/").at(-1)) : "";
@@ -138,7 +153,10 @@ function selectRelease() {
 }
 async function checkRelease() {
   if (state.busy) return;
-  setBusy(true); state.controller = new AbortController(); setCancelable(true);
+  const controller = new AbortController();
+  state.controller = controller; state.checkController = controller;
+  setBusy(true); setCancelable(true);
+  const active = () => { if (controller.signal.aborted || state.controller !== controller) throw new DOMException("Operation cancelled", "AbortError"); };
   resetRelease();
   if (state.downloadMode === "full") state.archived = [];
   const client = clientForSelection();
@@ -146,7 +164,9 @@ async function checkRelease() {
   $("progress").classList.add("hidden"); status(t("Запрос к официальному Global API…"));
   try {
     if (state.downloadMode === "full") {
-      state.archived = await client.checkArchive(state.controller.signal);
+      const archived = await withDeadline(signal => client.checkArchive(signal), controller.signal);
+      active();
+      state.archived = archived;
       const available = selectArchiveChannel(state.archived, client.device.id, client.channel.id);
       refreshVersionChoices(client, null, available[0]?.url || "");
       if (available[0]) {
@@ -158,14 +178,22 @@ async function checkRelease() {
       return;
     }
     await catalogReady;
-    let release = null;
-    let currentError = null;
-    try { release = await client.check(state.controller.signal); }
-    catch (error) { if (error?.name === "AbortError") throw error; currentError = error; }
+    active();
+    const cachedFirst = [...history.list(client), ...globalReleases(client)][0];
+    if (cachedFirst) {
+      refreshVersionChoices(client, null, cachedFirst.version);
+      showRelease(cachedFirst);
+    }
+    const [current, collected] = await Promise.allSettled([
+      withDeadline(signal => client.check(signal), controller.signal),
+      withDeadline(signal => client.checkCollectedHistory(signal), controller.signal)
+    ]);
+    active();
+    const release = current.status === "fulfilled" ? current.value : null;
+    const currentError = current.status === "rejected" ? current.reason : null;
     state.archived = [];
-    let historyError = false;
-    try { state.collected = await client.checkCollectedHistory(state.controller.signal); }
-    catch (error) { if (error?.name === "AbortError") throw error; state.collected = []; historyError = true; }
+    const historyError = collected.status === "rejected";
+    state.collected = historyError ? [] : collected.value;
     if (!release) {
       refreshVersionChoices(client);
       const firstArchive = selectApplicationHistory([...state.collected, ...history.list(client), ...globalReleases(client)], client.device.id, client.channel.id)[0];
@@ -187,9 +215,14 @@ async function checkRelease() {
     else if (state.collected.length) status(t("Получена текущая версия и архив версий проекта ({count}).").replace("{count}", String(state.collected.length)));
     else if (state.archived.some((item) => item.channel.id === client.channel.id)) status(t("Получена текущая прошивка и версии из официального архива."));
   } catch (error) {
+    if (state.controller !== controller) return;
     const message = error?.name === "AbortError" ? t("Проверка отменена.") : (error instanceof TypeError ? t("Браузер не получил ответ. Проверьте соединение и CORS-разрешения серверов XTEINK.") : (t(error?.message || "") || t("Не удалось получить информацию о прошивке.")));
     status(message, error?.name === "AbortError" ? "warn" : "error");
-  } finally { state.controller = null; setCancelable(false); setBusy(false); }
+  } finally {
+    if (state.controller === controller) {
+      state.controller = null; state.checkController = null; setCancelable(false); setBusy(false);
+    }
+  }
 }
 
 async function saveVerifiedImage(image, filename, expectedSize = state.release?.plainSize, fileLabel = "Сохранить проверенный BIN") {

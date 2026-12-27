@@ -279,7 +279,7 @@ test("link-only XOTA verifies its embedded size, target and published hash", asy
   const packet = Buffer.concat([Buffer.from("XOTA"), iv, cipher.update(Buffer.concat([meta, image])), cipher.final()]);
   const catalog = JSON.parse(await readFile(new URL("../web/global-history.json", import.meta.url), "utf8"));
   const reference = new ReleaseClient().parseReference(catalog.entries[0]);
-  const release = { ...reference, sha256: hash(image).toString("hex") };
+  const release = { ...reference, size: packet.length, plainSize: image.length, sha256: hash(image).toString("hex") };
   const verified = await firmware.extractAndVerify(packet, release);
   assert.deepEqual(Buffer.from(verified.image), image);
   await assert.rejects(firmware.extractAndVerify(packet, { ...release, sha256: "0".repeat(64) }));
