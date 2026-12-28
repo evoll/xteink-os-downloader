@@ -110,6 +110,20 @@ class Application:
         style.configure("TButton", padding=(12, 7))
         style.configure("Accent.TButton", background="#286148", foreground="#ffffff", padding=(16, 9))
         style.map("Accent.TButton", background=[("disabled", "#b9c5bd"), ("active", "#1b4c36")])
+        # ttk's clam theme defaults readonly combobox fields to grey.
+        # Keep enabled selectors white while preserving the readonly state.
+        style.configure("TCombobox", fieldbackground="#ffffff", background="#ffffff",
+                        foreground="#20372b", arrowcolor="#20372b")
+        style.map("TCombobox",
+                  fieldbackground=[("disabled", "#e4e9e5"), ("readonly", "#ffffff")],
+                  background=[("disabled", "#e4e9e5"), ("active", "#eaf2ec"), ("readonly", "#ffffff")],
+                  foreground=[("disabled", "#86938a"), ("readonly", "#20372b")],
+                  selectbackground=[("readonly", "#ffffff")],
+                  selectforeground=[("readonly", "#20372b")])
+        root.option_add("*TCombobox*Listbox.background", "#ffffff")
+        root.option_add("*TCombobox*Listbox.foreground", "#20372b")
+        root.option_add("*TCombobox*Listbox.selectBackground", "#dcece0")
+        root.option_add("*TCombobox*Listbox.selectForeground", "#20372b")
         style.configure("TProgressbar", background="#377e5b", troughcolor="#e6ece6", borderwidth=0)
         header = tk.Frame(root, bg="#193c2c", padx=28, pady=18)
         header.pack(fill="x")
@@ -214,13 +228,17 @@ class Application:
         controls.pack(fill="x", pady=(12, 0))
         self.download_button = ttk.Button(controls, text=tr("BINをダウンロード"), style="Accent.TButton", command=self.download, state="disabled")
         self.download_button.pack(side="left")
-        self.download_arrow = ttk.Menubutton(controls, text="", style="Accent.TMenubutton", state="disabled", width=2)
-        style.configure("Accent.TMenubutton", background="#286148", foreground="#ffffff", padding=(4, 9))
-        style.map("Accent.TMenubutton", foreground=[("disabled", "#617165")], background=[("disabled", "#b9c5bd"), ("active", "#1b4c36")])
+        # A regular compact button avoids the native menubutton's extra
+        # indicator space and draws the chevron centered in the accent color.
+        style.configure("DownloadArrow.TButton", background="#286148", foreground="#ffffff",
+                        padding=(5, 9), anchor="center")
+        style.map("DownloadArrow.TButton", foreground=[("disabled", "#ffffff")],
+                  background=[("disabled", "#b9c5bd"), ("active", "#1b4c36")])
+        self.download_arrow = ttk.Button(controls, text="▾", style="DownloadArrow.TButton",
+                                         command=self._open_download_menu, state="disabled", width=1)
         self.download_menu = tk.Menu(self.download_arrow, tearoff=False)
         self.download_menu.add_command(label=tr("XOTAをダウンロード"), command=lambda: self.download(raw_xota=True))
-        self.download_arrow.configure(menu=self.download_menu)
-        self.download_arrow.pack(side="left", padx=(1, 0))
+        self.download_arrow.pack(side="left", padx=(0, 0))
         self.cancel_button = ttk.Button(controls, text=tr("キャンセル"), command=self.request_cancel, state="disabled")
         self.cancel_button.pack(side="left", padx=8)
         self.open_button = ttk.Button(controls, text=tr("保存先を開く"), command=self.open_destination, state="disabled")
@@ -369,12 +387,14 @@ class Application:
                 suffix = tr("公式アーカイブ · {type}", type=release.firmware_type_name)
                 if self.download_mode == "full":
                     suffix += " · " + release.filename
+            elif release.version == self.latest_version:
+                suffix = tr("現在APIが案内する版")
             elif release.reference:
                 suffix = tr("外部アーカイブのリンク")
             elif (release.device.id, release.channel.id, release.version) in self.shared_release_keys:
                 suffix = tr("サーバー履歴")
             else:
-                suffix = tr("現在APIが案内する版") if release.version == self.latest_version else tr("以前取得した版")
+                suffix = tr("以前取得した版")
             label = f"{release.version} — {suffix}"
             self.release_options[label] = release
             labels.append(label)
@@ -527,11 +547,27 @@ class Application:
         path = Path(self.settings.destination)
         return str(path) if path.is_absolute() else tr("アプリのフォルダ / {path}", path=path.as_posix())
 
+    def _open_download_menu(self):
+        if self.download_arrow.instate(["disabled"]) or self.download_mode != "app":
+            return
+        try:
+            self.download_menu.tk_popup(self.download_arrow.winfo_rootx(),
+                                        self.download_arrow.winfo_rooty() + self.download_arrow.winfo_height())
+        finally:
+            self.download_menu.grab_release()
+
     def _update_download_controls(self):
         enabled = not self.busy and self.release is not None
         self.download_button.configure(state="normal" if enabled else "disabled")
-        self.download_arrow.configure(state="normal" if enabled and self.download_mode == "app"
+        app_mode = self.download_mode == "app"
+        self.download_arrow.configure(state="normal" if enabled and app_mode
                                       and isinstance(self.release, Release) else "disabled")
+        if app_mode:
+            if not self.download_arrow.winfo_manager():
+                self.download_arrow.pack(side="left", before=self.cancel_button)
+        else:
+            self.download_menu.unpost()
+            self.download_arrow.pack_forget()
 
     def download(self, raw_xota=False):
         if self.busy or self.closing or not self.release:

@@ -8,4 +8,6 @@
 - Adds original-XOTA-only downloads through the arrow beside Download BIN.
 - Avoids unnecessary OTA requests in the full-image desktop tab and clears stale web download links when the selected firmware changes.
 
+- Restores white readonly firmware selectors, labels the current API version even when the server also archived it, and hides the compact XOTA arrow in full-image mode.
+
 This is a test prerelease from dev. GitHub Pages continues to publish from main after testing and merge.

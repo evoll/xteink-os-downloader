@@ -113,6 +113,50 @@ class GuiTests(unittest.TestCase):
         for selector in (self.app.device_box, self.app.channel_box, box):
             self.assertEqual(str(selector.cget("state")), "readonly")
 
+    def test_active_selectors_are_white_and_readonly(self):
+        for selector in (self.app.device_box, self.app.channel_box, self.app.version_box):
+            self.assertTrue(selector.instate(["readonly"]))
+            style = selector.cget("style") or "TCombobox"
+            from tkinter import ttk
+            self.assertEqual(ttk.Style(self.root).lookup(style, "fieldbackground", ("readonly",)), "#ffffff")
+            self.assertNotEqual(ttk.Style(self.root).lookup(style, "fieldbackground", ("disabled",)), "#ffffff")
+
+    def test_current_api_version_has_priority_over_server_history(self):
+        self.app.global_history = []
+        _, older, _, _ = sample()
+        current = replace(older, version="26111203", url=older.url.replace("26111201", "26111203"))
+        self.app.events.put(("success", ("check", (current, [], [current, older], False, False, False))))
+        self.app.events.put(("idle", None))
+        self.root.after_cancel(self.app.poll_timer)
+        self.app._poll()
+        labels = list(self.app.release_options)
+        self.assertEqual(labels[0], f"{current.version} — {tr('現在APIが案内する版')}")
+        self.assertEqual(labels[1], f"{older.version} — {tr('サーバー履歴')}")
+        self.assertEqual(self.app.version_var.get(), labels[0])
+        self.app.latest_version = None
+        self.app._refresh_version_choices()
+        self.assertTrue(all(tr("現在APIが案内する版") not in label for label in self.app.release_options))
+
+    def test_download_arrow_is_compact_and_only_visible_in_app_tab(self):
+        self.app.global_history = []
+        _, release, _, _ = sample()
+        self.app._show_release(release)
+        self.root.update()
+        arrow = self.app.download_arrow
+        self.assertTrue(arrow.winfo_ismapped())
+        self.assertLessEqual(arrow.winfo_width(), arrow.winfo_height())
+        self.assertEqual(arrow.winfo_height(), self.app.download_button.winfo_height())
+        with patch.object(self.app, "check"):
+            self.app._set_download_mode("full")
+            self.root.update()
+            self.assertFalse(arrow.winfo_ismapped())
+            self.assertEqual(arrow.winfo_manager(), "")
+            self.app._set_download_mode("app")
+            self.root.update()
+            self.assertTrue(arrow.winfo_ismapped())
+            self.assertTrue(arrow.instate(["disabled"]))
+            self.assertEqual(arrow.master.pack_slaves()[1], arrow)
+
     def test_full_check_does_not_query_ota_or_collector(self):
         self.app.download_mode = "full"
         with patch("licorice.gui.Client") as client, patch("licorice.gui.get_history", return_value=[]) as catalog:
@@ -153,6 +197,7 @@ class GuiTests(unittest.TestCase):
         self.assertIs(self.app.release, package)
         self.assertIn("6", self.app.release_var.get())
         self.assertTrue(self.app.download_arrow.instate(["disabled"]))
+        self.assertEqual(self.app.download_arrow.winfo_manager(), "")
 
     def test_error_does_not_expose_output_path(self):
         self.app.events.put(("error", ("network", "通信に失敗しました。")))
