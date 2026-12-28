@@ -4,6 +4,9 @@
 - Scope entries by device and channel. Full flash images remain separate.
 - Validate XOTA target, size and published SHA-256 before saving.
 - Publish Windows test prereleases from dev. Pages remains on main.
+- Keeps firmware selection order stable while scrolling and selecting archived releases.
+- Adds original-XOTA-only downloads through the arrow beside Download BIN.
+- Avoids unnecessary OTA requests in the full-image desktop tab and clears stale web download links when the selected firmware changes.
 
 The snapshot contains links only. Availability of historical downloads has not
 been verified. This is a development build.

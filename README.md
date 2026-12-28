@@ -35,7 +35,7 @@ The portable app UI is available in Japanese, English and Russian, following the
 - Selects XTEINK X4 Pro or X4 Classic and one of two Global firmware channels: Licorice EN (default) or XT/XTOS.
 - Decrypts and extracts the XOTA, and verifies size, SHA-256, target identifiers and the ESP image.
 - Saves the app BIN only after verification succeeds; a separate full-image mode saves the verified archive file intact. The app asks before overwriting files with the same name and supports cancelling.
-- Optionally also saves the original XOTA and an info JSON.
+- Optionally also saves the original XOTA and an info JSON. The arrow beside Download BIN saves only the original XOTA after validating its contents, without creating a BIN or JSON.
 - Remembers up to 24 manifests locally and can show up to 50 versions per device/channel captured by the project's VPS collector. The collector starts with versions available after it is enabled; it stores only metadata and official URLs, never firmware files. Unseen releases from before its first poll cannot be restored from this archive.
 - Stores settings next to the EXE. A destination inside the app folder is stored as a relative path.
 - Shows and copies details for bug reports.
@@ -65,7 +65,7 @@ UI text lives in [`licorice/i18n.py`](licorice/i18n.py). The Japanese strings in
 python -m unittest discover -s tests -v
 ```
 
-84 Python regression tests and four Node tests for browser firmware history. They make no network connections and don't bundle official firmware as fixtures. GUI tests need a Windows desktop session and run in both Japanese and English; GitHub Actions provides that Windows environment.
+Python regression tests and Node tests for browser firmware history. They make no network connections and don't bundle official firmware as fixtures. GUI tests need a Windows desktop session and run in both Japanese and English; GitHub Actions provides that Windows environment.
 
 ### Development CLI
 
@@ -108,6 +108,7 @@ When reporting a bug, please use **Details & report info** in the app. Don't pos
 A browser edition is available from the GitHub Pages site after the Pages workflow is enabled:
 
 - **Web firmware downloader:** https://evoll.github.io/xteink-os-downloader/
+- The arrow beside Download BIN opens the original XOTA URL on the official CDN, independent of the CORS bridge. Full images have no XOTA option.
 - The browser requests the official Global update API, downloads the XOTA directly, decrypts it locally, verifies the selected X4 Pro or X4 Classic image for the chosen Global channel and offers the verified BIN as a browser download.
 - Web Edition lists the current release, up to 24 browser-cached manifests and up to 50 server-collected OTA releases per device/channel. The Full Images tab lists official packages for the selected device and channel and refreshes automatically when either changes. The server collector records metadata and official URLs only; it does not download firmware files.
 - Full-image descriptions come only from the full-package record. The separate firmware-announcements timeline may provide notes for OTA releases, but is never used to describe full images.

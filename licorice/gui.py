@@ -214,6 +214,13 @@ class Application:
         controls.pack(fill="x", pady=(12, 0))
         self.download_button = ttk.Button(controls, text=tr("BINをダウンロード"), style="Accent.TButton", command=self.download, state="disabled")
         self.download_button.pack(side="left")
+        self.download_arrow = ttk.Menubutton(controls, text="", style="Accent.TMenubutton", state="disabled", width=2)
+        style.configure("Accent.TMenubutton", background="#286148", foreground="#ffffff", padding=(4, 9))
+        style.map("Accent.TMenubutton", foreground=[("disabled", "#617165")], background=[("disabled", "#b9c5bd"), ("active", "#1b4c36")])
+        self.download_menu = tk.Menu(self.download_arrow, tearoff=False)
+        self.download_menu.add_command(label=tr("XOTAをダウンロード"), command=lambda: self.download(raw_xota=True))
+        self.download_arrow.configure(menu=self.download_menu)
+        self.download_arrow.pack(side="left", padx=(1, 0))
         self.cancel_button = ttk.Button(controls, text=tr("キャンセル"), command=self.request_cancel, state="disabled")
         self.cancel_button.pack(side="left", padx=8)
         self.open_button = ttk.Button(controls, text=tr("保存先を開く"), command=self.open_destination, state="disabled")
@@ -240,7 +247,7 @@ class Application:
         self.notice_label.configure(wraplength=wrap)
 
     def _scroll_body(self, event):
-        if event.widget is self.changelog:
+        if event.widget is self.changelog or isinstance(event.widget, ttk.Combobox):
             return
         if self.content_canvas.yview() == (0.0, 1.0) or not event.delta:
             return
@@ -273,7 +280,7 @@ class Application:
         self.busy = True
         self.cancel.clear()
         self.progress.configure(value=0)
-        for button in (self.check_button, self.download_button, self.choose_button, self.settings_button, self.device_box, self.channel_box, self.version_box, self.app_tab_button, self.full_tab_button):
+        for button in (self.check_button, self.download_button, self.download_arrow, self.choose_button, self.settings_button, self.device_box, self.channel_box, self.version_box, self.app_tab_button, self.full_tab_button):
             button.configure(state="disabled")
         self.cancel_button.configure(state="normal")
         def run():
@@ -310,7 +317,7 @@ class Application:
         self.time_var.set(tr("確認日時：—"))
         self.filename_var.set(tr("保存するファイル：配布情報の取得後に表示"))
         self._set_changelog(tr("配布情報の取得後に表示します。"))
-        self.download_button.configure(state="disabled")
+        self._update_download_controls()
         self.open_button.configure(state="disabled")
         self.status_var.set(tr("対象モードを変更しました。公式配布情報を再確認してください。"))
         self.check()
@@ -347,8 +354,14 @@ class Application:
             if identity not in seen:
                 seen.add(identity)
                 choices.append(item)
-        if self.download_mode != "full" and self.release and self.release.device.id == self.settings.device_id and self.release.channel.id == self.settings.channel_id:
-            choices = [self.release] + [item for item in choices if item.version != self.release.version]
+        # Selection is independent of ordering. Only the API's current version
+        # may be promoted, never the user's selected archive.
+        if self.download_mode != "full":
+            if (self.release and self.release.device.id == self.settings.device_id
+                    and self.release.channel.id == self.settings.channel_id
+                    and self.release.version not in seen):
+                choices.append(self.release)
+            choices.sort(key=lambda item: item.version != self.latest_version)
         self.release_options = {}
         labels = []
         for release in choices:
@@ -367,7 +380,7 @@ class Application:
             labels.append(label)
         self.version_box.configure(values=labels)
         match = next((label for label, item in self.release_options.items()
-                      if item.version == selected_version), None)
+                      if item.url == selected_version or item.version == selected_version), None)
         placeholder = tr("取得済みの版を選択") if labels else tr("先に更新を確認してください")
         self.version_var.set(match or placeholder)
 
@@ -395,7 +408,14 @@ class Application:
 
     def _show_release(self, release):
         self.release = release
-        self._refresh_version_choices(release.version)
+        # Do not rebuild a populated combobox on a selection event. This
+        # also preserves the scroll index and duplicate full-image versions.
+        label = next((label for label, item in self.release_options.items()
+                      if item.url == release.url and item.version == release.version), None)
+        if label is None:
+            self._refresh_version_choices(release.url)
+        else:
+            self.version_var.set(label)
         self.release_var.set(tr("外部アーカイブのリンク") if getattr(release, "reference", False) and not release.size else tr("{device} ／ {channel}　転送サイズ：{size:,} バイト", device=release.device.name,
                                 channel=release.channel.name, size=release.size))
         self.time_var.set(tr("確認：{checked}　配布日時（配布元表記）：{uploaded}",
@@ -403,7 +423,7 @@ class Application:
         suffix = "_FULL.bin" if self.download_mode == "full" and isinstance(release, ArchivedPackage) else ".bin"
         self.filename_var.set(tr("保存するファイル：{name}", name=release.stem + suffix))
         self._set_changelog(release.changelog or tr("更新内容の記載はありません。"))
-        self.download_button.configure(state="normal" if not self.busy else "disabled")
+        self._update_download_controls()
 
     def _version_changed(self, event=None):
         if self.busy:
@@ -431,7 +451,7 @@ class Application:
         self.time_var.set(tr("確認日時：—"))
         self.filename_var.set(tr("保存するファイル：配布情報の取得後に表示"))
         self._set_changelog(tr("配布情報の取得後に表示します。"))
-        self.download_button.configure(state="disabled")
+        self._update_download_controls()
         self.open_button.configure(state="disabled")
         self.status_var.set(tr("デバイスを変更しました。ファームウェアを再確認してください。"))
         self._persist()
@@ -449,7 +469,7 @@ class Application:
         self.time_var.set(tr("確認日時：—"))
         self.filename_var.set(tr("保存するファイル：配布情報の取得後に表示"))
         self._set_changelog(tr("配布情報の取得後に表示します。"))
-        self.download_button.configure(state="disabled")
+        self._update_download_controls()
         self.open_button.configure(state="disabled")
         self.status_var.set(tr("配布チャンネルを変更しました。ファームウェアを再確認してください。"))
         self._persist()
@@ -465,21 +485,18 @@ class Application:
             client = Client()
             device = DEVICES[self.settings.device_id]
             channel = CHANNELS[self.settings.channel_id]
+            if self.download_mode == "full":
+                return None, get_history(client, self.cancel, device), [], False, False, False
             try:
                 release = client.check(self.cancel, device, channel)
                 current_error = None
             except AppError as exc:
+                if isinstance(exc, Cancelled):
+                    raise
                 release = None
                 current_error = exc
             archived = []
             archive_error = False
-            if self.download_mode == "full":
-                try:
-                    archived = get_history(client, self.cancel, device)
-                except AppError as exc:
-                    if isinstance(exc, Cancelled):
-                        raise
-                    archive_error = True
             try:
                 collected = client.check_collected_history(self.cancel, device, channel)
                 history_error = False
@@ -510,12 +527,20 @@ class Application:
         path = Path(self.settings.destination)
         return str(path) if path.is_absolute() else tr("アプリのフォルダ / {path}", path=path.as_posix())
 
-    def download(self):
+    def _update_download_controls(self):
+        enabled = not self.busy and self.release is not None
+        self.download_button.configure(state="normal" if enabled else "disabled")
+        self.download_arrow.configure(state="normal" if enabled and self.download_mode == "app"
+                                      and isinstance(self.release, Release) else "disabled")
+
+    def download(self, raw_xota=False):
         if self.busy or self.closing or not self.release:
+            return
+        if raw_xota and (self.download_mode != "app" or not isinstance(self.release, Release)):
             return
         directory = self.settings.destination_path(self.base)
         options = SaveOptions(self.settings.save_xota, self.settings.save_metadata,
-                              full_image=self.download_mode == "full")
+                              full_image=self.download_mode == "full", raw_xota=raw_xota)
         try:
             conflicts = [p.name for p in output_paths(self.release, directory, options) if p.exists()]
         except OSError:
@@ -524,7 +549,7 @@ class Application:
         if conflicts:
             if not messagebox.askyesno(tr("同名ファイルの確認"), tr("以下のファイルを、検証成功後に上書きしますか？\n\n") + "\n".join(conflicts), parent=self.root):
                 return
-            options = SaveOptions(options.xota, options.metadata, True, frozenset(conflicts), options.full_image)
+            options = SaveOptions(options.xota, options.metadata, True, frozenset(conflicts), options.full_image, options.raw_xota)
         release = self.release
         self._start("download", lambda: acquire(release, directory, options, self.cancel,
                     lambda kind, value: self.events.put((kind, value))))
@@ -558,10 +583,12 @@ class Application:
                     if operation == "check":
                         current, archived, collected, current_error, archive_error, history_error = result
                         key = (self.settings.device_id, self.settings.channel_id)
-                        self.full_history[key[0]] = archived
+                        if self.download_mode == "full":
+                            self.full_history[key[0]] = archived
                         self.archive_history[key] = [item for item in archived if item.channel.id == key[1]]
                         archived = self.archive_history[key]
-                        self.shared_history[key] = collected
+                        if self.download_mode == "app":
+                            self.shared_history[key] = collected
                         self.shared_release_keys = {(item.device.id, item.channel.id, item.version)
                                                     for releases in self.shared_history.values() for item in releases}
                         if self.download_mode == "full":
@@ -582,15 +609,16 @@ class Application:
                         elif current:
                             self.latest_version = current.version
                             self._remember_release(current)
+                            self.release = current
+                            self._refresh_version_choices(current.url)
                             self._show_release(current)
-                            self._refresh_version_choices(current.version)
                             self.status_var.set(tr("配布情報を確認しました。保存先を確認し、ダウンロードしてください。") if not current_error else tr("現行版のAPI照会に失敗しました。取得済みの情報から版を選択してください。"))
                             self.report = self._report_header() + tr("\n配布情報の取得：成功")
-                        elif self.download_mode == "app" and any(
-                                (item.device.id, item.channel.id) == key for item in self.global_history) and not collected:
+                        elif self.download_mode == "app" and self._current_history() and not collected:
                             self.release = None
                             self.latest_version = None
                             available = self._current_history()
+                            self._refresh_version_choices(available[0].url)
                             self._show_release(available[0])
                             self.status_var.set(tr("外部アーカイブのリンク"))
                             self.report = self._report_header()
@@ -622,7 +650,10 @@ class Application:
                         self.progress.configure(value=100)
                         self.open_button.configure(state="normal")
                         saved_full = bool(result.verification.get("saved_full_image"))
-                        if saved_full:
+                        if result.verification.get("saved_raw_xota"):
+                            self.status_var.set(tr("XOTAを保存しました。"))
+                            self.report = self._report_header() + tr("\nXOTA SHA-256：") + result.verification["xota_sha256"]
+                        elif saved_full:
                             self.status_var.set(tr("フルflashイメージのダウンロード・検証が完了しました。") + (tr("　追加保存に問題があります。詳細をご確認ください。") if result.warnings else ""))
                             self.report = self._report_header() + tr("\nフルイメージ保存：成功／全体サイズ・SHA-256・ESPイメージ構成の検証：成功／SHA-256：") + result.verification["full_image_sha256"]
                         else:
@@ -636,13 +667,13 @@ class Application:
                             self.report += "\n" + "\n".join(result.warnings)
                             if not self.closing:
                                 messagebox.showwarning(tr("追加保存について"), "\n".join(result.warnings), parent=self.root)
-                        self.logger.info("BIN verified and saved")
+                        self.logger.info("Firmware verified and saved")
                 elif kind == "idle":
                     self.busy = False
                     self.cancel_button.configure(state="disabled")
                     for button in (self.check_button, self.choose_button, self.settings_button, self.device_box, self.channel_box, self.version_box, self.app_tab_button, self.full_tab_button):
-                        button.configure(state="normal")
-                    self.download_button.configure(state="normal" if self.release else "disabled")
+                        button.configure(state="readonly" if isinstance(button, ttk.Combobox) else "normal")
+                    self._update_download_controls()
         except queue.Empty:
             pass
         if self.closing and not self.busy:
@@ -655,7 +686,10 @@ class Application:
         # %Z is the localized Windows zone name (e.g. Japanese on Japanese
         # Windows), so the English UI shows a numeric offset instead.
         pattern = "%Y-%m-%d %H:%M:%S UTC%z" if i18n.language() == "en" else "%d.%m.%Y %H:%M:%S %Z" if i18n.language() == "ru" else "%Y/%m/%d %H:%M:%S %Z"
-        return datetime.fromisoformat(value).astimezone().strftime(pattern)
+        try:
+            return datetime.fromisoformat(value).astimezone().strftime(pattern)
+        except (TypeError, ValueError, OSError, OverflowError):
+            return tr("不明")
 
     def _report_header(self):
         return tr("{app} v{version}\nOS：{os}\n対象：{device} / {channel}\nFW版：{firmware}", app=APP_NAME, version=__version__, device=DEVICES[self.settings.device_id].name, channel=CHANNELS[self.settings.channel_id].name,

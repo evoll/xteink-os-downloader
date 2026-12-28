@@ -85,6 +85,47 @@ class GuiTests(unittest.TestCase):
         self.app._refresh_version_choices()
         self.assertEqual(self.app.release_options, {})
 
+    def test_wheel_keeps_version_order_and_stops_at_boundaries(self):
+        self.app.global_history = []
+        _, release, _, _ = sample()
+        newest = replace(release, version="26111203", url=release.url.replace("26111201", "26111203"))
+        middle = replace(release, version="26111202", url=release.url.replace("26111201", "26111202"))
+        key = (release.device.id, release.channel.id)
+        self.app.release_history[key] = [newest, middle, release]
+        self.app.latest_version = newest.version
+        self.app._show_release(newest)
+        box = self.app.version_box
+        order = tuple(box["values"])
+        for expected in [1, 2, 2, 2, 2]:
+            self.root.tk.call("ttk::combobox::Scroll", str(box), 1)
+            self.root.update()
+            self.assertEqual(box.current(), expected)
+            self.assertEqual(tuple(box["values"]), order)
+        for expected in [1, 0, 0]:
+            self.root.tk.call("ttk::combobox::Scroll", str(box), -1)
+            self.root.update()
+            self.assertEqual(box.current(), expected)
+            self.assertEqual(tuple(box["values"]), order)
+        self.assertFalse(self.app.download_arrow.instate(["disabled"]))
+        self.app.events.put(("idle", None))
+        self.root.after_cancel(self.app.poll_timer)
+        self.app._poll()
+        for selector in (self.app.device_box, self.app.channel_box, box):
+            self.assertEqual(str(selector.cget("state")), "readonly")
+
+    def test_full_check_does_not_query_ota_or_collector(self):
+        self.app.download_mode = "full"
+        with patch("licorice.gui.Client") as client, patch("licorice.gui.get_history", return_value=[]) as catalog:
+            self.app.check()
+            self.app.worker.join(2)
+            self.assertFalse(self.app.worker.is_alive())
+            catalog.assert_called_once()
+            client.return_value.check.assert_not_called()
+            client.return_value.check_collected_history.assert_not_called()
+        self.root.after_cancel(self.app.poll_timer)
+        self.app._poll()
+        self.assertTrue(self.app.download_arrow.instate(["disabled"]))
+
     def test_global_history_is_available_without_api_and_scoped(self):
         self.app.busy = True
         self.app.events.put(("success", ("check", (None, [], [], True, False, True))))
@@ -111,6 +152,7 @@ class GuiTests(unittest.TestCase):
         self.app._show_release(package)
         self.assertIs(self.app.release, package)
         self.assertIn("6", self.app.release_var.get())
+        self.assertTrue(self.app.download_arrow.instate(["disabled"]))
 
     def test_error_does_not_expose_output_path(self):
         self.app.events.put(("error", ("network", "通信に失敗しました。")))

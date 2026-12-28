@@ -26,6 +26,7 @@ class SaveOptions:
     overwrite: bool = False
     approved_overwrites: frozenset[str] | None = None
     full_image: bool = False
+    raw_xota: bool = False
 
     def may_overwrite(self, path: Path) -> bool:
         return self.overwrite and (self.approved_overwrites is None or path.name in self.approved_overwrites)
@@ -40,6 +41,8 @@ class DownloadResult:
 
 def output_paths(release: Release, directory: Path, options: SaveOptions) -> list[Path]:
     stem = release.stem + ("_FULL" if options.full_image and isinstance(release, ArchivedPackage) else "")
+    if options.raw_xota:
+        return [directory / (stem + ".xota")]
     extensions = [".bin"]
     if options.xota and not isinstance(release, ArchivedPackage):
         extensions.append(".xota")
@@ -52,6 +55,8 @@ def acquire(release: Release, directory: Path, options: SaveOptions,
             cancel: threading.Event, emit=lambda kind, data: None,
             client: Client | None = None) -> DownloadResult:
     check_cancel(cancel)
+    if options.raw_xota and (options.full_image or isinstance(release, ArchivedPackage)):
+        raise AppError("source", tr("XOTAの配布情報がありません。"))
     if options.full_image and not isinstance(release, ArchivedPackage):
         raise AppError("full-image", tr("Для этой версии не опубликован полный flash-образ."))
     targets = output_paths(release, directory, options)
@@ -90,6 +95,10 @@ def acquire(release: Release, directory: Path, options: SaveOptions,
         emit("stage", tr("XOTAを復号・抽出し、BINを検証しています…"))
         image, verification = extract_xota(package, release)
     check_cancel(cancel)
+    if options.raw_xota:
+        atomic_write(targets[0], package, options.may_overwrite(targets[0]), cancel=cancel)
+        verification.update({"saved_raw_xota": True, "xota_sha256": hashlib.sha256(package).hexdigest()})
+        return DownloadResult(targets[0], verification, [])
     emit("stage", tr("検証済みBINを保存しています…"))
     # Cancellation before commit leaves the previous BIN intact. Once committed,
     # finish the optional writes and report success rather than 'cancelled'.

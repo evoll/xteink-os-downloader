@@ -1,6 +1,6 @@
-import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, selectApplicationHistory, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.3-dev-r2";
-import { withDeadline } from "./request-control.js?v=0.3.3-dev-r2";
-import { initI18n, t } from "./i18n.js?v=0.3.3-dev-r2";
+import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, selectApplicationHistory, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.3-dev-r3";
+import { withDeadline } from "./request-control.js?v=0.3.3-dev-r3";
+import { initI18n, t } from "./i18n.js?v=0.3.3-dev-r3";
 
 initI18n();
 
@@ -12,7 +12,7 @@ try { if (Object.hasOwn(CHANNELS, localStorage.getItem("licorice-channel"))) sav
 const history = new FirmwareHistoryStore();
 let globalCatalog = [];
 const catalogReady = withDeadline(async signal => {
-  const response = await fetch(new URL("./global-history.json", import.meta.url), { signal });
+  const response = await fetch(new URL("./global-history.json?v=0.3.3-dev-r3", import.meta.url), { signal });
   return response.ok ? response.json() : null;
 }, null, 8000).then(data => { if (data?.schema === 1 && Array.isArray(data.entries)) globalCatalog = data.entries.slice(0, 200); }).catch(() => {});
 function globalReleases(client) { return globalCatalog.map(entry => client.parseReference(entry)).filter(Boolean); }
@@ -35,20 +35,40 @@ function bytes(n) {
   if (!Number.isFinite(n)) return "—";
   return new Intl.NumberFormat(document.documentElement.lang || "ru-RU", { maximumFractionDigits: 2 }).format(n / 1024 / 1024) + " MiB";
 }
-function resetRelease() {
-  state.release = null;
-  $("archiveFilenameRow").classList.add("hidden");
-  state.latestVersion = null;
+function clearDownloadArtifacts() {
+  closeDownloadMenu();
+  $("progress").classList.add("hidden");
+  $("progress").value = 0;
   $("fileInfo").textContent = "";
   $("verifiedDownload").classList.add("hidden");
   if (state.verifiedUrl) URL.revokeObjectURL(state.verifiedUrl);
   state.verifiedUrl = null;
   $("corsFallback").classList.add("hidden");
   $("xotaFileInput").value = "";
+}
+function resetRelease() {
+  state.release = null;
+  $("archiveFilenameRow").classList.add("hidden");
+  state.latestVersion = null;
+  clearDownloadArtifacts();
   $("downloadButton").disabled = true;
+  updateDownloadOptions();
   $("sizeHint").classList.add("hidden");
   for (const id of ["packageSize", "imageSize", "uploaded", "sha"]) $(id).textContent = "—";
   $("changelog").textContent = t("Нет актуальной информации.");
+}
+function closeDownloadMenu() {
+  $("downloadMenu").classList.add("hidden");
+  $("downloadOptions").setAttribute("aria-expanded", "false");
+}
+function updateDownloadOptions() {
+  const available = state.downloadMode === "app" && state.release && state.release.kind !== "archive";
+  $("downloadOptions").classList.toggle("hidden", !available);
+  $("downloadButton").classList.toggle("no-alternative", !available);
+  $("downloadOptions").disabled = !available || state.busy;
+  if (available) $("directXota").href = state.release.url;
+  else $("directXota").removeAttribute("href");
+  if (!available || state.busy) closeDownloadMenu();
 }
 function setCancelable(value) { $("cancelButton").disabled = !value; }
 function scheduleStageHint() { return setTimeout(() => { if (state.busy) status(t("Проверка образа выполняется локально…")); }, 1500); }
@@ -59,6 +79,7 @@ function setBusy(value) {
   $("versionSelect").disabled = value || state.releasesByVersion.size === 0;
   $("checkButton").disabled = value;
   $("downloadButton").disabled = value || !state.release;
+  updateDownloadOptions();
   // Switching tabs cancels a metadata check. Downloads remain cancellable
   // through the cancel button and cannot be switched mid-save.
   for (const id of ["appTab", "fullTab"]) $(id).disabled = value && !state.checkController;
@@ -121,7 +142,9 @@ function refreshVersionChoices(client, current = null, selected = "") {
   select.disabled = state.busy;
 }
 function showRelease(release) {
+  if (state.release?.url !== release.url || state.release?.version !== release.version) clearDownloadArtifacts();
   state.release = release;
+  updateDownloadOptions();
   $("xotaFallbackLink").href = release.url;
   $("packageSize").textContent = bytes(release.size);
   $("imageSize").textContent = bytes(state.downloadMode === "full" ? release.size : release.plainSize);
@@ -392,11 +415,28 @@ window.addEventListener("licorice-language-change", () => {
   $("modeInfo").textContent = t(state.downloadMode === "full" ? "Полные образы показаны для выбранного устройства и канала. Канал архивного образа определяется по данным API и имени файла." : "BIN приложения: получить файл app0 из OTA или официального архивного образа.");
   $("formatValue").textContent = t(state.downloadMode === "full" ? "Полный бинарный образ ESP32-S3" : "XOTA encrypted_v1 или официальный архив");
   const selected = $("versionSelect").value;
-  refreshVersionChoices(clientForSelection(), state.release?.kind === "archive" ? null : state.release, selected);
+  const current = [...state.releasesByVersion.values()].find(item => state.downloadMode === "app" && item.version === state.latestVersion);
+  refreshVersionChoices(clientForSelection(), current || null, selected);
+  $("downloadOptions").setAttribute("aria-label", t("Варианты скачивания"));
+  if (state.release) showRelease(state.release);
 });
 $("checkButton").addEventListener("click", checkRelease);
 $("appTab").addEventListener("click", () => setDownloadMode("app"));
 $("fullTab").addEventListener("click", () => setDownloadMode("full"));
 $("cancelButton").addEventListener("click", () => { if (state.controller) { state.controller.abort(); status(t("Отмена запрошена…"), "warn"); } });
+$("downloadOptions").setAttribute("aria-label", t("Варианты скачивания"));
+$("downloadOptions").addEventListener("click", () => {
+  const open = $("downloadMenu").classList.contains("hidden");
+  $("downloadMenu").classList.toggle("hidden", !open);
+  $("downloadOptions").setAttribute("aria-expanded", String(open));
+  if (open) $("directXota").focus();
+});
+$("directXota").addEventListener("click", closeDownloadMenu);
+document.addEventListener("click", event => { if (!$("downloadSplit").contains(event.target)) closeDownloadMenu(); });
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !$("downloadMenu").classList.contains("hidden")) {
+    closeDownloadMenu(); $("downloadOptions").focus();
+  }
+});
 $("downloadButton").addEventListener("click", downloadFirmware);
 checkRelease();

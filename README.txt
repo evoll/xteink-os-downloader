@@ -10,7 +10,7 @@ To change it: Settings > 表示言語 / Language, then restart the app.
 
 1. Select the device and firmware channel.
 2. Check the release information returned by the official Global API and the destination.
-3. Click "Download BIN".
+3. Click "Download BIN", or use the arrow next to it to save only the original XOTA.
 4. Wait until the status reads "Downloaded and verified".
 5. Click "Open folder" to find the verified BIN.
 

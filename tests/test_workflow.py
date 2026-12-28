@@ -281,6 +281,28 @@ class FirmwareTests(unittest.TestCase):
 
 
 class StorageAndWorkflowTests(unittest.TestCase):
+    def test_xota_only_saves_exact_original_and_no_bin_or_metadata(self):
+        _, release, _, package = sample()
+        with tempfile.TemporaryDirectory() as folder:
+            result = acquire(release, Path(folder), SaveOptions(xota=True, metadata=True, raw_xota=True),
+                             threading.Event(), client=FakeClient(package))
+            self.assertEqual(result.path.name, release.stem + ".xota")
+            self.assertEqual(result.path.read_bytes(), package)
+            self.assertEqual(list(Path(folder).iterdir()), [result.path])
+            self.assertTrue(result.verification["saved_raw_xota"])
+            self.assertEqual(result.verification["xota_sha256"], hashlib.sha256(package).hexdigest())
+            with self.assertRaises(AppError):
+                acquire(release, Path(folder), SaveOptions(raw_xota=True),
+                        threading.Event(), client=FakeClient(package))
+
+    def test_xota_only_rejects_corrupted_container(self):
+        _, release, _, package = sample()
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(AppError):
+                acquire(release, Path(folder), SaveOptions(raw_xota=True),
+                        threading.Event(), client=FakeClient(package[:-1]))
+            self.assertFalse(list(Path(folder).iterdir()))
+
     def test_extracts_app_image_from_official_full_flash_archive_without_xota_output(self):
         image = sample_image()
         full_image = sample_full_flash_image(image)
