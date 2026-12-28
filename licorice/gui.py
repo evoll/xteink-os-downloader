@@ -9,6 +9,7 @@ from pathlib import Path
 import platform
 import queue
 import re
+import sys
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
@@ -77,6 +78,24 @@ class Application:
     def _build(self):
         root = self.root
         root.title(f"{APP_NAME}  v{__version__}")
+        self.brand_icon = None
+        self.window_icons = ()
+        try:
+            if getattr(sys, "frozen", False):
+                brand_dir = Path(sys._MEIPASS) / "branding"
+                header_path, favicon_path = brand_dir / "icon-48.png", brand_dir / "favicon.png"
+            else:
+                web_dir = Path(__file__).resolve().parent.parent / "web"
+                header_path, favicon_path = web_dir / "assets" / "icon-48.png", web_dir / "favicon.png"
+            self.brand_icon = tk.PhotoImage(master=root, file=str(header_path))
+            small_icon = tk.PhotoImage(master=root, file=str(favicon_path))
+            self.window_icons = (self.brand_icon, small_icon, small_icon.subsample(2))
+            root.iconphoto(True, *self.window_icons)
+        except (tk.TclError, OSError):
+            # Missing optional artwork must never stop the application.
+            self.brand_icon = None
+            self.window_icons = ()
+            self.logger.warning("Application icon could not be loaded")
         root.configure(background="#f2f5f1")
         # Tk scales point-sized fonts with Windows DPI, but geometry is pixels.
         # Scale the initial geometry too, so action buttons remain visible.
@@ -127,8 +146,12 @@ class Application:
         style.configure("TProgressbar", background="#377e5b", troughcolor="#e6ece6", borderwidth=0)
         header = tk.Frame(root, bg="#193c2c", padx=28, pady=18)
         header.pack(fill="x")
-        tk.Label(header, text=APP_NAME, bg="#193c2c", fg="#ffffff",
-                 font=(self.font, 21, "bold")).pack(anchor="w")
+        brand = tk.Frame(header, bg="#193c2c")
+        brand.pack(fill="x")
+        if self.brand_icon is not None:
+            tk.Label(brand, image=self.brand_icon, bg="#193c2c").pack(side="left", padx=(0, 10))
+        tk.Label(brand, text=APP_NAME, bg="#193c2c", fg="#ffffff",
+                 font=(self.font, 21, "bold")).pack(side="left")
         self.subtitle = tk.Label(header, text=tr("Licorice EN版を取得して、検証済みBINとして保存  /  アプリ v{version}", version=__version__),
                  bg="#193c2c", fg="#c7ded0", font=(self.font, 10), anchor="w", justify="left")
         self.subtitle.pack(anchor="w", pady=(5, 0))

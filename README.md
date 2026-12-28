@@ -17,7 +17,7 @@ An unofficial Windows tool that fetches firmware for the XTEINK X4 Pro and X4 Cl
 - [Releases](https://github.com/evoll/xteink-os-downloader/releases)
 - [Manual (English)](https://evoll.github.io/xteink-os-downloader/manual/en/)
 
-GitHub source archives do not include the compiled Windows application. The Windows ZIP is a separate release asset.
+GitHub source archives do not include the compiled Windows application. The Windows ZIP is a separate release asset. The shared project icon lives in `web/assets/icon.png`; the build creates a multi-resolution Windows ICO from that artwork and includes the icon used by the desktop window and header.
 
 ## Usage
 

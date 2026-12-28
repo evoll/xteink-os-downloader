@@ -10,4 +10,6 @@
 
 - Restores white readonly firmware selectors, labels the current API version even when the server also archived it, and hides the compact XOTA arrow in full-image mode.
 
+- Adds the new unified Xteink OS Downloader app icon, window icon, header and web favicon.
+
 This is a test prerelease from dev. GitHub Pages continues to publish from main after testing and merge.

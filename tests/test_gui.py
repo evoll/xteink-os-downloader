@@ -51,6 +51,12 @@ class GuiTests(unittest.TestCase):
         # the fixed action area must always remain visible.
         inspect(self.app.download_button.master.master)
 
+    def test_branding_is_loaded_for_header_and_window(self):
+        self.assertIsNotNone(self.app.brand_icon)
+        self.assertEqual(self.app.brand_icon.width(), 48)
+        self.assertEqual(self.app.brand_icon.height(), 48)
+        self.assertEqual({icon.width() for icon in self.app.window_icons}, {16, 32, 48})
+
     def test_no_update_removes_previous_release(self):
         self.app.global_history = []
         _, release, _, _ = sample()
