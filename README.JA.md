@@ -34,6 +34,10 @@ XTEINK X4 Pro / X4 Classic 向けの非公式ファームウェア取得ツー�
 - Windows：ポータブル設定、保存先、アトミック保存、上書き確認、XOTA/JSON の追加保存、診断情報。
 - Web：Web Crypto によるローカル検証、ブラウザー保存、XOTA 直接リンク、CORS 障害時のローカルファイル検証。
 
+![過去版を選択した Windows アプリ](docs/images/main-ja.png)
+
+*組込 Global 履歴カタログの版を表示した Windows アプリの実画面。*
+
 ## 使い方
 
 1. Windows または Web 版を起動します。

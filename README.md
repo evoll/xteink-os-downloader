@@ -34,6 +34,10 @@ Licorice EN is the default. The separate Full Images tab shows complete images o
 - Windows: portable settings, destination selection, atomic writes, overwrite confirmation, optional original XOTA and JSON metadata, diagnostic reports.
 - Web: local Web Crypto verification, browser-managed downloads, official direct-XOTA link and local-file fallback if CDN CORS fails.
 
+![Windows application with a selected archived firmware version](docs/images/main-en.png)
+
+*Windows interface, example using the bundled historical Global catalog.*
+
 ## Usage
 
 1. Open the Windows application or Web Edition.

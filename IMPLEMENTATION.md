@@ -39,6 +39,10 @@ Windows uses Python 3.10+, Tkinter and cryptography, packaged with PyInstaller. 
 
 The shared artwork in `web/assets/icon.png` is used for the Windows executable, title bar and header, and the website's favicon and app manifest. Root documentation is English with localized READMEs and manuals.
 
+## Documentation screenshots
+
+The three localized manual screenshots are actual Windows Tk window captures using the bundled historical Global catalog. To regenerate them on a Windows desktop without live network requests, run `python tools/capture_screenshots.py --output docs/images`.
+
 ## Development and verification
 
 Run the Python, web and proxy tests documented in [README.md](README.md). Develop on `dev`; its workflow builds uniquely tagged Windows prereleases. The stable website is deployed from `main`. See [BUG_AUDIT.md](BUG_AUDIT.md) and [RELEASE_NOTES.md](RELEASE_NOTES.md) for fixes and release milestones. Real-device installation remains outside automated verification.

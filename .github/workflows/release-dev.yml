@@ -47,26 +47,11 @@ jobs:
                           "BUG_AUDIT.md", "IMPLEMENTATION.md", "SPECIFICATION.md", "RELEASE_NOTES.md",
                           "THIRD_PARTY_NOTICES.md", "docs/index.html", "docs/ru/index.html", "docs/ja/index.html",
                           "docs/en/index.html", "docs/x4-pro-profile.md", "docs/x4-classic-profile.md",
-                          "docs/manual.css", "docs/images/app-icon.png"}
+                          "docs/manual.css", "docs/images/app-icon.png", "docs/images/main-en.png",
+                          "docs/images/main-ru.png", "docs/images/main-ja.png"}
               included = {n.split("/", 1)[1] for n in z.namelist() if "/" in n}
               assert required <= included, required - included
           PY
-      - name: Capture current Windows documentation screenshots when missing
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PYTHONUTF8: '1'
-        shell: bash
-        run: |
-          set -eu
-          if [ -f docs/images/main-en.png ] && [ -f docs/images/main-ru.png ] && [ -f docs/images/main-ja.png ]; then
-            exit 0
-          fi
-          python tools/capture_screenshots.py --output build/screenshots
-          for lang in en ru ja; do
-            python -c "import base64,json,sys; print(json.dumps({'content':base64.b64encode(open(sys.argv[1],'rb').read()).decode(),'encoding':'base64'}))" "build/screenshots/main-$lang.png" > build/screenshot-blob.json
-            sha=$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input build/screenshot-blob.json --jq .sha)
-            echo "DOC_SCREENSHOT $lang $sha"
-          done
       - name: Publish isolated development prerelease
         env:
           GH_TOKEN: ${{ github.token }}
