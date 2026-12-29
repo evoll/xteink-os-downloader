@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The Evoll fork provides a portable Windows x64 application and a static browser edition for XTEINK X4 Pro and X4 Classic. Release 0.3.2 is the stable baseline; 0.3.3 development adds an imported Global link catalog, original XOTA downloads, metadata sizes, selector fixes and shared branding.
+The Evoll fork provides a portable Windows x64 application and a static browser edition for XTEINK X4 Pro and X4 Classic. Release 0.3.3 adds an imported Global link catalog, original XOTA downloads, metadata sizes, selector fixes and shared branding.
 
 ## Components
 
@@ -41,7 +41,7 @@ The shared artwork in `web/assets/icon.png` is used for the Windows executable, 
 
 ## Documentation screenshots
 
-The three localized manual screenshots are actual Windows Tk window captures using the bundled historical Global catalog. To regenerate them on a Windows desktop without live network requests, run `python tools/capture_screenshots.py --output docs/images`.
+The three localized manual screenshots are actual packaged Windows executable window captures using the bundled historical Global catalog. To regenerate them on a Windows desktop without live network requests, run `python tools/capture_screenshots.py --exe dist/exe/XteinkOSDownloader.exe --output docs/images`.
 
 ## Development and verification
 

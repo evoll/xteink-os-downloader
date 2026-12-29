@@ -12,7 +12,7 @@
 - [Веб-версия](https://evoll.github.io/xteink-os-downloader/) — работает в современном браузере через HTTPS.
 - [Руководство на русском](https://evoll.github.io/xteink-os-downloader/manual/ru/) · [Английское](https://evoll.github.io/xteink-os-downloader/manual/) · [Японское](https://evoll.github.io/xteink-os-downloader/manual/ja/)
 
-Стабильная версия — 0.3.2. В разработке — 0.3.3-dev. Из ветки dev публикуются тестовые Windows-сборки, публичный сайт обновляется из main.
+Стабильная версия — 0.3.3. Из ветки dev публикуются тестовые Windows-сборки, публичный сайт обновляется из main.
 
 ## Поддерживаемые устройства
 

@@ -862,5 +862,13 @@ def main():
         except (AttributeError, OSError):
             pass
     root = tk.Tk()
-    Application(root)
+    preview = sys.argv[1:] == ["--documentation-preview"]
+    app = Application(root, auto_check=not preview)
+    if preview:
+        # Offline, deterministic view of real bundled metadata for documentation capture.
+        app._refresh_version_choices()
+        release = next(item for item in app.global_history
+                       if item.device.id == "x4pro" and item.channel.id == "licorice")
+        app._show_release(release)
+        app._version_changed()
     root.mainloop()

@@ -6,7 +6,8 @@ import unittest
 from urllib.parse import urlsplit, unquote
 
 from licorice.core import DEVICES
-from tools.build import DOCUMENTATION_FILES
+from tools.build import DOCUMENTATION_FILES, package_tag
+from licorice import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,6 +41,7 @@ class DocumentationTests(unittest.TestCase):
                          (ROOT / "web/assets/icon-192.png").read_bytes())
 
     def test_readmes_and_portable_documentation(self):
+        self.assertEqual(set(DOCUMENTATION_FILES), {"README.txt", "LICENSE", "THIRD_PARTY_NOTICES.md", "BUG_AUDIT.md"})
         for name in DOCUMENTATION_FILES:
             self.assertTrue((ROOT / name).is_file(), name)
         self.assertNotIn("README.ja.md", {path.name for path in ROOT.iterdir()})
@@ -63,5 +65,15 @@ class DocumentationTests(unittest.TestCase):
 
     def test_license_retains_original_and_fork_notices(self):
         license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
-        for holder in ("miya-bee", "evoll"):
-            self.assertIn("Copyright (c) 2026 " + holder, license_text)
+        self.assertIn("Copyright (c) 2026 evoll", license_text)
+        self.assertNotIn("miya-bee", license_text)
+        upstream = (ROOT / "licenses/miya-bee-MIT.txt").read_text(encoding="utf-8")
+        self.assertIn("Copyright (c) 2026 miya-bee", upstream)
+        self.assertIn("Permission is hereby granted", upstream)
+
+    def test_package_tag(self):
+        self.assertEqual(package_tag(), f"v{__version__}")
+        tag = f"v{__version__.removesuffix('-dev')}-dev.11.1"
+        self.assertEqual(package_tag(tag), tag)
+        with self.assertRaises(ValueError):
+            package_tag("../bad")

@@ -12,7 +12,7 @@ An unofficial firmware downloader for XTEINK X4 Pro and X4 Classic. It retrieves
 - [Web Edition](https://evoll.github.io/xteink-os-downloader/) — runs in a modern browser over HTTPS.
 - [English manual](https://evoll.github.io/xteink-os-downloader/manual/) · [Russian manual](https://evoll.github.io/xteink-os-downloader/manual/ru/) · [Japanese manual](https://evoll.github.io/xteink-os-downloader/manual/ja/)
 
-Stable release: 0.3.2. Development: 0.3.3-dev. The development branch publishes Windows prereleases; the public Web Edition follows main.
+Stable release: 0.3.3. The development branch publishes Windows prereleases; the public Web Edition follows main.
 
 ## Supported profiles
 

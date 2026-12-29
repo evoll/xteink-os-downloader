@@ -13,24 +13,20 @@ from pathlib import Path
 import sys
 import tempfile
 import time
-import tkinter as tk
+import subprocess
+import shutil
 
 from PIL import ImageGrab
 
 BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
-from licorice.gui import Application
+from licorice import APP_NAME, __version__
 
 
-def capture(root: tk.Tk, path: Path) -> None:
+def capture(hwnd, path: Path) -> None:
     user32 = ctypes.windll.user32
-    user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
-    user32.GetAncestor.restype = wintypes.HWND
     user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     user32.GetWindowRect.restype = wintypes.BOOL
-    hwnd = user32.GetAncestor(root.winfo_id(), 2)
-    if not hwnd:
-        raise RuntimeError("Cannot locate the application window")
     # Force the native top-level window entirely onto the primary monitor:
     # Tk geometry alone can leave a hosted Windows desktop clipped at the right.
     user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int,
@@ -40,9 +36,7 @@ def capture(root: tk.Tk, path: Path) -> None:
     if not user32.SetWindowPos(hwnd, wintypes.HWND(-1), 8, 8, min(1120, sw-16),
                                min(900, sh-48), 0x0040):
         raise RuntimeError("Cannot fit window to the primary monitor")
-    root.update()
-    time.sleep(0.5)
-    root.update()
+    time.sleep(1.0)
     rect = wintypes.RECT()
     if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
         raise RuntimeError("Cannot determine the application window rectangle")
@@ -67,37 +61,58 @@ def capture(root: tk.Tk, path: Path) -> None:
     image.save(path, optimize=True)
 
 
+def find_window(process):
+    user32 = ctypes.windll.user32
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [callback_type, wintypes.LPARAM]
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    for _ in range(120):
+        handles = []
+        @callback_type
+        def visit(hwnd, _):
+            title = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(hwnd, title, len(title))
+            if user32.IsWindowVisible(hwnd) and title.value == f"{APP_NAME}  v{__version__}":
+                handles.append(hwnd)
+            return True
+        user32.EnumWindows(visit, 0)
+        if len(handles) == 1:
+            time.sleep(0.8)
+            return handles[0]
+        if process.poll() is not None:
+            raise RuntimeError(f"Portable executable exited: {process.returncode}")
+        time.sleep(0.5)
+    raise RuntimeError("Cannot locate the portable executable window")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--exe", type=Path, required=True)
     args = parser.parse_args()
     if sys.platform != "win32":
         raise SystemExit("Run this screenshot tool on a Windows desktop.")
     args.output.mkdir(parents=True, exist_ok=True)
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
     for language in ("en", "ru", "ja"):
-        os.environ["LICORICE_LANG"] = language
         with tempfile.TemporaryDirectory() as folder:
-            root = tk.Tk()
-            app = Application(root, Path(folder), auto_check=False)
+            executable = Path(folder) / "XteinkOSDownloader.exe"
+            shutil.copy2(args.exe, executable)
+            process = subprocess.Popen([str(executable), "--documentation-preview"],
+                                       cwd=folder, env={**os.environ, "LICORICE_LANG": language})
+            hwnd = None
             try:
-                width = min(1120, root.winfo_screenwidth() - 48)
-                height = min(880, root.winfo_screenheight() - 100)
-                root.minsize(0, 0)
-                root.geometry(f"{width}x{height}+16+16")
-                app._refresh_version_choices()
-                release = next(item for item in app.global_history
-                               if item.device.id == "x4pro" and item.channel.id == "licorice")
-                app._show_release(release)
-                app._version_changed()
-                root.attributes("-topmost", True)
-                root.lift()
-                root.update()
-                time.sleep(0.6)
-                root.update()
-                capture(root, args.output / f"main-{language}.png")
+                hwnd = find_window(process)
+                capture(hwnd, args.output / f"main-{language}.png")
             finally:
-                app.close()
+                if hwnd:
+                    ctypes.windll.user32.PostMessageW(wintypes.HWND(hwnd), 0x0010, 0, 0)
+                try:
+                    process.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
 
 
 if __name__ == "__main__":

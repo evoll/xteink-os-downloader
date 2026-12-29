@@ -1,6 +1,8 @@
 """Reproducible Windows portable packaging; publication is handled by CI."""
 from __future__ import annotations
 
+import argparse
+import re
 import hashlib
 import importlib.metadata
 import json
@@ -18,9 +20,17 @@ sys.path.insert(0, str(BASE))
 from licorice import __version__
 
 
-DOCUMENTATION_FILES = ("README.txt", "README.md", "README.RU.md", "README.JA.md", "LICENSE",
-                       "THIRD_PARTY_NOTICES.md", "BUG_AUDIT.md", "IMPLEMENTATION.md",
-                       "SPECIFICATION.md", "RELEASE_NOTES.md")
+DOCUMENTATION_FILES = ("README.txt", "LICENSE", "THIRD_PARTY_NOTICES.md", "BUG_AUDIT.md")
+
+
+def package_tag(tag: str | None = None) -> str:
+    """Preserve the unique CI prerelease tag in the artifact name."""
+    default = f"v{__version__}"
+    if tag is None:
+        return default
+    if tag == default or re.fullmatch(re.escape(default.removesuffix("-dev")) + r"-dev\.\d+\.\d+", tag):
+        return tag
+    raise ValueError(f"Invalid package tag: {tag}")
 
 
 def copy_package_licenses(package, destination):
@@ -51,10 +61,15 @@ def make_windows_icon(source: Path, destination: Path) -> None:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--release-tag")
+    parser.add_argument("--capture-docs", action="store_true")
+    args = parser.parse_args()
+    tag = package_tag(args.release_tag)
     if sys.platform != "win32":
-        raise SystemExit("Windows上で実行してください。")
+        raise SystemExit("Run this build on Windows.")
     if sysconfig.get_platform().lower() != "win-amd64":
-        raise SystemExit("windows-x64版のビルドには、Windows x64版Pythonを使用してください。")
+        raise SystemExit("Use Windows x64 Python.")
     subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], cwd=BASE, check=True)
     dist, build = BASE / "dist", BASE / "build"
     build.mkdir(exist_ok=True)
@@ -69,6 +84,9 @@ def main():
                     "--icon", str(icon_path), "--name", "XteinkOSDownloader", "--distpath", str(dist / "exe"),
                     "--workpath", str(build / "pyinstaller"), "--specpath", str(build), str(BASE / "main.py")],
                    cwd=BASE, check=True)
+    if args.capture_docs:
+        subprocess.run([sys.executable, str(BASE / "tools/capture_screenshots.py"), "--exe",
+                        str(dist / "exe/XteinkOSDownloader.exe"), "--output", str(BASE / "docs/images")], check=True)
     # A fresh staging directory prevents settings/logs/FW from leaking into ZIPs.
     with tempfile.TemporaryDirectory(prefix="package-", dir=build) as temporary:
         stage = Path(temporary) / "XteinkOSDownloader"
@@ -98,9 +116,9 @@ def main():
             shutil.copy2(source, stage / "licenses" / f"{name}-license.terms")
         info = {"app_version": __version__, "python": sys.version, "platform": platform.platform(),
                 "cryptography": importlib.metadata.version("cryptography"),
-                "pyinstaller": importlib.metadata.version("pyinstaller"), "development_build": __version__.endswith("-dev")}
+                "pyinstaller": importlib.metadata.version("pyinstaller"), "release_tag": tag, "development_build": "-dev" in tag}
         (stage / "BUILD_INFO.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
-        zip_path = dist / f"XteinkOSDownloader-v{__version__}-windows-x64.zip"
+        zip_path = dist / f"XteinkOSDownloader-{tag}-windows-x64.zip"
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
             for source in sorted(stage.rglob("*")):
                 if source.is_file():

@@ -12,7 +12,7 @@ XTEINK X4 Pro / X4 Classic 向けの非公式ファームウェア取得ツー�
 - [Web 版](https://evoll.github.io/xteink-os-downloader/)：HTTPS 対応のモダンブラウザーで動作します。
 - [日本語マニュアル](https://evoll.github.io/xteink-os-downloader/manual/ja/) · [英語](https://evoll.github.io/xteink-os-downloader/manual/) · [ロシア語](https://evoll.github.io/xteink-os-downloader/manual/ru/)
 
-安定版は 0.3.2、開発版は 0.3.3-dev です。dev から Windows 開発版を公開し、公開 Web 版は main から更新されます。
+安定版は 0.3.3 です。dev から Windows 開発版を公開し、公開 Web 版は main から更新されます。
 
 ## 対応機種
 

@@ -45,6 +45,9 @@ jobs:
         env:
           PYTHONUTF8: '1'
         run: python tools/build.py
+      - name: Verify portable package layout
+        shell: bash
+        run: python tools/verify_package.py dist/XteinkOSDownloader-*-windows-x64.zip
       - name: Upload Windows portable package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

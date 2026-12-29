@@ -2,7 +2,7 @@
 
 ## Original project
 
-Xteink OS Downloader is a fork of [miya-bee/licorice-en-downloader](https://github.com/miya-bee/licorice-en-downloader), Copyright (c) 2026 miya-bee, MIT License. Evoll maintains this fork and its subsequent modifications. Both notices are included in LICENSE.
+Xteink OS Downloader is a fork of [miya-bee/licorice-en-downloader](https://github.com/miya-bee/licorice-en-downloader), Copyright (c) 2026 miya-bee, MIT License. Evoll maintains this fork and its subsequent modifications. The fork's copyright is in LICENSE. The original copyright and complete MIT permission notice are preserved in `licenses/miya-bee-MIT.txt`, included in both source and Windows distributions.
 
 ## XOTA format reference
 

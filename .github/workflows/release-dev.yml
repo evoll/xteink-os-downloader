@@ -29,37 +29,38 @@ jobs:
           node --test tests/web_firmware.test.mjs tests/request_control.test.mjs
           cd proxy
           npm test
-      - name: Build Windows portable package
-        env:
-          PYTHONUTF8: '1'
-        run: python tools/build.py
-      - name: Verify package
+      - name: Determine development artifact name
         shell: bash
         run: |
-          cd dist
-          sha256sum --check XteinkOSDownloader-v0.3.3-dev-windows-x64.zip.sha256
-          python - <<'PY'
-          import zipfile
-          with zipfile.ZipFile("XteinkOSDownloader-v0.3.3-dev-windows-x64.zip") as z:
-              assert any(n.endswith("XteinkOSDownloader.exe") for n in z.namelist())
-              assert not any(n.endswith("はじめに.txt") for n in z.namelist())
-              required = {"README.md", "README.RU.md", "README.JA.md", "LICENSE",
-                          "BUG_AUDIT.md", "IMPLEMENTATION.md", "SPECIFICATION.md", "RELEASE_NOTES.md",
-                          "THIRD_PARTY_NOTICES.md", "docs/index.html", "docs/ru/index.html", "docs/ja/index.html",
-                          "docs/en/index.html", "docs/x4-pro-profile.md", "docs/x4-classic-profile.md",
-                          "docs/manual.css", "docs/images/app-icon.png", "docs/images/main-en.png",
-                          "docs/images/main-ru.png", "docs/images/main-ja.png"}
-              included = {n.split("/", 1)[1] for n in z.namelist() if "/" in n}
-              assert required <= included, required - included
-          PY
+          version=$(python -c "from licorice import __version__; print(__version__.removesuffix('-dev'))")
+          tag="v$version-dev.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          echo "PACKAGE_TAG=$tag" >> "$GITHUB_ENV"
+      - name: Build Windows portable package and capture release-version executable
+        env:
+          PYTHONUTF8: '1'
+        shell: bash
+        run: python tools/build.py --release-tag "$PACKAGE_TAG" --capture-docs
+      - name: Verify package
+        shell: bash
+        run: python tools/verify_package.py "dist/XteinkOSDownloader-$PACKAGE_TAG-windows-x64.zip"
+      - name: Export verified screenshots for repository documentation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eu
+          for lang in en ru ja; do
+            python -c "import base64,json,sys; print(json.dumps({'content':base64.b64encode(open(sys.argv[1],'rb').read()).decode(),'encoding':'base64'}))" "docs/images/main-$lang.png" > build/screenshot-blob.json
+            sha=$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/blobs" --input build/screenshot-blob.json --jq .sha)
+            echo "DOC_SCREENSHOT $lang $sha"
+          done
       - name: Publish isolated development prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -eu
-          tag="v0.3.3-dev.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Xteink OS Downloader $tag" --notes-file .github/release-notes-v0.3.3-dev.md \
-            dist/XteinkOSDownloader-v0.3.3-dev-windows-x64.zip \
-            dist/XteinkOSDownloader-v0.3.3-dev-windows-x64.zip.sha256
+          gh release create "$PACKAGE_TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Xteink OS Downloader $PACKAGE_TAG" --notes-file .github/release-notes-v0.3.3-dev.md \
+            "dist/XteinkOSDownloader-$PACKAGE_TAG-windows-x64.zip" \
+            "dist/XteinkOSDownloader-$PACKAGE_TAG-windows-x64.zip.sha256"
