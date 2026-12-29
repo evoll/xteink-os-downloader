@@ -828,7 +828,7 @@ class Application:
             messagebox.showinfo(tr("マニュアル"), tr("配布ZIPの {path} を確認してください。", path=relative), parent=self.root)
 
     def about(self):
-        messagebox.showinfo(tr("このアプリについて"), tr("{app}\nアプリ v{version}\n\nXTEINK X4 Pro / X4 Classic用Licorice EN版ファームウェア取得ツール\nXTEINK非公式・開発版\n\nFWは公式Global配布先から取得します。\n本アプリは端末への書き込みや地域設定の変更を行いません。\n\n第三者表記：THIRD_PARTY_NOTICES.md",
+        messagebox.showinfo(tr("このアプリについて"), tr("{app}\nアプリ v{version}\n\nXTEINK X4 Pro / X4 Classic用Licorice EN版ファームウェア取得ツール\nXTEINK非公式\n\nFWは公式Global配布先から取得します。\n本アプリは端末への書き込みや地域設定の変更を行いません。\n\n第三者表記：THIRD_PARTY_NOTICES.md",
                                app=APP_NAME, version=__version__), parent=self.root)
 
     def close(self):

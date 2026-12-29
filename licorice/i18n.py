@@ -281,8 +281,8 @@ EN = {
     "保存先フォルダが存在するか確認してください。": "Make sure the destination folder exists.",
     "マニュアル": "Manual",
     "配布ZIPの {path} を確認してください。": "See {path} in the release ZIP.",
-    "{app}\nアプリ v{version}\n\nXTEINK X4 Pro / X4 Classic用Licorice EN版ファームウェア取得ツール\nXTEINK非公式・開発版\n\nFWは公式Global配布先から取得します。\n本アプリは端末への書き込みや地域設定の変更を行いません。\n\n第三者表記：THIRD_PARTY_NOTICES.md":
-        "{app}\nApp v{version}\n\nDownloads the Licorice EN firmware for X4 Pro and X4 Classic\nUnofficial (not affiliated with XTEINK), development build\n\nThe firmware is fetched from the official Global server.\nThis app does not write to the device or change its region.\n\nThird-party notices: THIRD_PARTY_NOTICES.md",
+    "{app}\nアプリ v{version}\n\nXTEINK X4 Pro / X4 Classic用Licorice EN版ファームウェア取得ツール\nXTEINK非公式\n\nFWは公式Global配布先から取得します。\n本アプリは端末への書き込みや地域設定の変更を行いません。\n\n第三者表記：THIRD_PARTY_NOTICES.md":
+        "{app}\nApp v{version}\n\nDownloads the Licorice EN firmware for X4 Pro and X4 Classic\nUnofficial (not affiliated with XTEINK)\n\nThe firmware is fetched from the official Global server.\nThis app does not write to the device or change its region.\n\nThird-party notices: THIRD_PARTY_NOTICES.md",
     "処理中です": "Busy",
     "処理の中止を要求して、終了を待ってから閉じますか？":
         "Cancel the current task and close once it has stopped?",
@@ -472,7 +472,7 @@ RU = {
 ,"XOTA・取得情報も保存":"Сохранять также XOTA и метаданные"
 ,"現在取得できる配布物がありません。":"Сейчас прошивка недоступна. Повторите проверку позже."
 ,"ファイルを保存できません。空き容量・書き込み権限・ファイルが使用中でないか確認してください。":"Не удалось сохранить файл. Проверьте свободное место, права записи и не используется ли файл другой программой."
-,"{app}\nアプリ v{version}\n\nXTEINK X4 Pro / X4 Classic用Licorice EN版ファームウェア取得ツール\nXTEINK非公式・開発版\n\nFWは公式Global配布先から取得します。\n本アプリは端末への書き込みや地域設定の変更を行いません。\n\n第三者表記：THIRD_PARTY_NOTICES.md":"{app}\nВерсия приложения {version}\n\nЗагрузчик прошивки Licorice EN для X4 Pro и X4 Classic\nНеофициальная разработка, не связанная с XTEINK\n\nПрошивка загружается с официального Global-сервера.\nПриложение не записывает данные на устройство и не меняет регион.\n\nСведения о сторонних компонентах: THIRD_PARTY_NOTICES.md"
+,"{app}\nアプリ v{version}\n\nXTEINK X4 Pro / X4 Classic用Licorice EN版ファームウェア取得ツール\nXTEINK非公式\n\nFWは公式Global配布先から取得します。\n本アプリは端末への書き込みや地域設定の変更を行いません。\n\n第三者表記：THIRD_PARTY_NOTICES.md":"{app}\nВерсия приложения {version}\n\nЗагрузчик прошивки Licorice EN для X4 Pro и X4 Classic\nНеофициальная разработка, не связанная с XTEINK\n\nПрошивка загружается с официального Global-сервера.\nПриложение не записывает данные на устройство и не меняет регион.\n\nСведения о сторонних компонентах: THIRD_PARTY_NOTICES.md"
 ,"この設定形式には未対応です。元の設定を保持し、自動上書きを停止しました。":"Формат файла настроек не поддерживается. Исходный файл сохранён, автоматическая перезапись отключена."
 ,"元の設定を安全に保管できないため、自動上書きを停止しています。":"Автоматическая перезапись отключена: не удалось безопасно сохранить исходные настройки."
 ,"設定ファイルが大きすぎます。元の設定を保持し、自動上書きを停止しました。":"Файл настроек слишком большой. Исходный файл сохранён, автоматическая перезапись отключена."
