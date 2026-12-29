@@ -42,7 +42,7 @@ class DocumentationTests(unittest.TestCase):
     def test_readmes_and_portable_documentation(self):
         for name in DOCUMENTATION_FILES:
             self.assertTrue((ROOT / name).is_file(), name)
-        self.assertFalse((ROOT / "README.ja.md").exists())
+        self.assertNotIn("README.ja.md", {path.name for path in ROOT.iterdir()})
         for name in ("README.md", "README.RU.md", "README.JA.md"):
             contents = (ROOT / name).read_text(encoding="utf-8")
             self.assertGreater(len(contents), 3000)
