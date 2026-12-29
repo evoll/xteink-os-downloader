@@ -31,6 +31,18 @@ def capture(root: tk.Tk, path: Path) -> None:
     hwnd = user32.GetAncestor(root.winfo_id(), 2)
     if not hwnd:
         raise RuntimeError("Cannot locate the application window")
+    # Force the native top-level window entirely onto the primary monitor:
+    # Tk geometry alone can leave a hosted Windows desktop clipped at the right.
+    user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int,
+                                   ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+    user32.SetWindowPos.restype = wintypes.BOOL
+    sw, sh = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+    if not user32.SetWindowPos(hwnd, wintypes.HWND(-1), 8, 8, min(1120, sw-16),
+                               min(900, sh-48), 0x0040):
+        raise RuntimeError("Cannot fit window to the primary monitor")
+    root.update()
+    time.sleep(0.5)
+    root.update()
     rect = wintypes.RECT()
     if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
         raise RuntimeError("Cannot determine the application window rectangle")
@@ -48,6 +60,8 @@ def capture(root: tk.Tk, path: Path) -> None:
     if ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(dwm_rect), ctypes.sizeof(dwm_rect)) == 0:
         box = (dwm_rect.left, dwm_rect.top, dwm_rect.right, dwm_rect.bottom)
     image = ImageGrab.grab(bbox=box).convert("RGB")
+    if not visibly_rendered(image):
+        image = ImageGrab.grab(window=hwnd).convert("RGB")
     if image.width < 600 or image.height < 500 or not visibly_rendered(image):
         raise RuntimeError(f"The desktop screenshot does not contain a complete rendered application window: {box}")
     image.save(path, optimize=True)
