@@ -35,20 +35,21 @@ def capture(root: tk.Tk, path: Path) -> None:
     if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
         raise RuntimeError("Cannot determine the application window rectangle")
     box = (rect.left, rect.top, rect.right, rect.bottom)
-    # Capture the actual interactive window, including its Windows title bar.
-    try:
-        image = ImageGrab.grab(window=hwnd).convert("RGB")
-    except (TypeError, OSError):
-        image = ImageGrab.grab(bbox=box).convert("RGB")
+    # Desktop capture avoids PrintWindow's client-area offset on hosted runners.
     def visibly_rendered(img):
         colors = img.resize((80, 60)).getdata()
         green = sum(1 for r,g,b in colors if 10 <= r <= 65 and 40 <= g <= 100 and 20 <= b <= 80 and g > r)
         pale = sum(1 for r,g,b in colors if min(r,g,b) > 180)
-        return green > 80 and pale > 1000
-    if not visibly_rendered(image):
-        image = ImageGrab.grab(bbox=box).convert("RGB")
+        edge = list(img.crop((img.width-12, 0, img.width, img.height)).getdata())
+        edge += list(img.crop((0, img.height-12, img.width, img.height)).getdata())
+        black = sum(1 for r,g,b in edge if max(r,g,b) < 8)
+        return green > 80 and pale > 1000 and black < len(edge) * 0.1
+    dwm_rect = wintypes.RECT()
+    if ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(dwm_rect), ctypes.sizeof(dwm_rect)) == 0:
+        box = (dwm_rect.left, dwm_rect.top, dwm_rect.right, dwm_rect.bottom)
+    image = ImageGrab.grab(bbox=box).convert("RGB")
     if image.width < 600 or image.height < 500 or not visibly_rendered(image):
-        raise RuntimeError("The screenshot does not contain a rendered application window")
+        raise RuntimeError(f"The desktop screenshot does not contain a complete rendered application window: {box}")
     image.save(path, optimize=True)
 
 
@@ -67,7 +68,8 @@ def main():
             app = Application(root, Path(folder), auto_check=False)
             try:
                 width = min(1120, root.winfo_screenwidth() - 48)
-                height = min(850, root.winfo_screenheight() - 64)
+                height = min(880, root.winfo_screenheight() - 100)
+                root.minsize(0, 0)
                 root.geometry(f"{width}x{height}+16+16")
                 app._refresh_version_choices()
                 release = next(item for item in app.global_history
