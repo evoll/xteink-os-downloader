@@ -1,366 +1,46 @@
-# Xteink OS Downloader 仕様書
-
-| 項目 | 内容 |
-|---|---|
-| 文書版 | 0.2 |
-| 作成日 | 2026年11月13日（日本時間） |
-| 状態 | 実装とMITライセンスでの公開方針を反映。合意事項と当初の提案を区別して記載 |
-| 対象 | Windows用ポータブルアプリと、GitHubでの一般公開・マニュアル |
-| 実装状況 | v0.3.1（デスクトップ/Web）。XT-Cloud full-package履歴とraw BIN検証に加え、VPSで現在のOTAマニフェスト・公式リンク・説明を機種/チャンネルごとに最大50件記録する機能を実装中。保存対象はメタデータとURLのみで、ファームウェアファイルは取得しない。VPSへの反映・タイマー起動は未実施。詳細はREADME・IMPLEMENTATION.mdを参照 |
-
-## 1. 目的
-
-X4 Pro用のLicorice EN版ファームウェアを公式更新APIから取得し、Rescue OSから手動導入できるアプリ本体のBINとしてPCに保存する。
-
-本体のOTA操作に依存せず、現在配布中のEN版を取得・検証・保管できるようにする。一般利用者が日本語の画面とマニュアルで操作できることを目指す。
+# Xteink OS Downloader — specification
 
-## 2. 合意済み事項
-
-以下は仕様の壁打ちで利用者と合意した内容である。それ以外の具体的な動作・構成・数値は、本書の設計提案として扱う。
-
-| ID | 合意事項 |
-|---|---|
-| A01 | アプリ名は **Xteink OS Downloader** とする。 |
-| A02 | 現在配布中のLicorice EN版を取得し、Rescue OSから導入できるBINとして保存する。 |
-| A03 | 初版は **X4 Pro専用** とする。 |
-| A04 | 今後の要望による対応機種追加を考慮してコードを設計する。 |
-| A05 | 独立したWindows用のポータブルEXEとし、インストール不要で使えるようにする。 |
-| A06 | 一般公開を予定し、GitHubで公開する。マニュアルもしっかり整備する。 |
-| A07 | マニュアルではRescue OSを別章で扱う。 |
-| A08 | アプリ画面とマニュアルは日本語のみとする。 |
-| A09 | 設定はアプリと同じフォルダに保存し、フォルダごと持ち運べる形にする。 |
+## Purpose and scope
 
-## 3. 初版の範囲（提案）
+Download official Global firmware for supported XTEINK readers, verify it locally and save it for the user's existing installation workflow. The application is unofficial and has no USB/serial flashing, region-changing, unlocking, or firmware-patching feature.
 
-### 3.1 提供する機能
+## Profiles
 
-- 公式APIが現在案内している、X4 Pro用Licorice EN版の配布情報を取得する。
-- バージョン、機種、配布物の区分、サイズ、配布日時、更新内容、確認日時を表示する。
-- 配布元のXOTAをダウンロードし、対応形式の復号・抽出を行う。
-- 抽出したアプリBINを検証し、検証成功後に保存する。
-- 保存先を選択し、前回の選択を記憶する。
-- 進捗表示、キャンセル、再試行、保存先フォルダを開く操作を提供する。
-- マニュアルを開く操作と、不具合報告用情報のコピーを提供する。
-- 任意設定で元のXOTAと取得情報を追加保存できるようにする。
+| Device | Licorice EN API model | XT/XTOS API model | Full catalog model |
+|---|---|---|---|
+| X4 Pro | ESP32S3_X4_TL_Licorice | ESP32S3_X4_TL_SSD1677 | ESP32S3_X4_TL |
+| X4 Classic | ESP32S3_X4_CLA_Licorice | ESP32S3_X4_CLA_SSD1677 | ESP32S3_X4_CLA |
 
-### 3.2 初版の対象外
+Licorice EN (Global) uses OTA type 1 and is the default channel. XT/XTOS (Global) uses OTA type 0. Both targets use ESP32-S3 chip ID 9 and a maximum application size of `0x7e0000` bytes. See the [X4 Pro profile](docs/x4-pro-profile.md) and [X4 Classic profile](docs/x4-classic-profile.md).
 
-- USB・シリアル接続による端末への直接書き込み。
-- Rescue OS、ブートローダー、パーティションテーブルの導入・変更。
-- リージョン、NVS、eFuse、端末の言語設定の変更。
-- 任意の過去バージョンを公式サーバーから検索・選択して取得する機能。
-- CN版、Licorice以外のFW、X4 Pro以外の機種の取得。
-- 保存済みFWを管理する専用ライブラリ画面。
-- 常駐、定期監視、FWの自動ダウンロード、アプリの自動更新。
-- 更新内容の自動翻訳。
+## User interface
 
-対象外の機能は将来の追加を禁止するものではない。初版の取得・検証・保存を優先するための区切りとする。
+- Separate tabs for application BIN and full flash images.
+- Select device, channel and version. Device, channel and mode changes automatically request their own metadata.
+- Present version, publication date, package size and original release description where available. Clearly identify the current API release, server history and imported historical links.
+- Keep the order of the version list stable during selection.
+- Download verified BIN or full image, with cancellation and progress. In application mode only, provide a direct original-XOTA option.
+- Windows provides destination, overwrite confirmation, optional original XOTA and JSON, settings, manual and report. Web uses browser download controls and provides a fallback for CDN CORS failures.
+- English, Russian and Japanese interfaces share a consistent brand.
 
-## 4. 利用環境と配布（提案）
+## API and history
 
-| 項目 | 方針 |
-|---|---|
-| 対象OS | Windows 10 / 11の64ビット版を候補とし、正式な対応範囲はビルド・動作確認後に確定する。 |
-| 実行形式 | Python等の実行環境を利用者が別途導入せず起動できるEXE。 |
-| 配布形式 | ZIPを展開し、書き込み可能なフォルダから起動する。 |
-| 権限 | 通常の利用者権限で動作する。 |
-| 通信環境 | 配布情報取得・FW取得・オンラインマニュアル閲覧にはインターネット接続が必要。 |
-| 端末接続 | FW取得操作にX4 Proの接続を必要としない。 |
-| 個体情報 | 利用者に端末IDやアカウント情報を入力させない構成を目指す。成立条件は技術確認項目とする。 |
-| 公開時の初版番号 | v1.0.0を候補とする。 |
+Use HTTPS and allowlisted official API/CDN addresses. Validate the selected model, OTA type and file extension; never treat an arbitrary URL as a firmware source. The current manifest must supply size, plaintext size, format, OTA type and plaintext SHA-256. Missing optional changelog, upload date or alternate checksum are allowed.
 
-正式な対応OS、CPU、実行形式、単一EXEか補助ファイル付きかは、実装方式の選定後に確定する。「ポータブル」はインストール不要・設定を持ち運べることを意味し、単一ファイル構成までは確定していない。
+Store up to 24 previously obtained OTA manifests per model/channel locally. The VPS collector keeps up to 50 official release records per model/channel, with URLs and metadata only. An imported Global snapshot provides additional validated links. It may contain historical packages whose availability cannot be guaranteed. Never mix full-package records into application OTA history. Do not invent missing descriptions or sizes.
 
-## 5. 画面・操作（提案）
+## Verification and output
 
-### 5.1 メイン画面
+An encrypted-v1 XOTA consists of the four-byte magic, 16-byte IV, 182 encrypted metadata bytes and encrypted application image. Decrypt the metadata and image as one AES-128-CTR stream. Check the target identifier, channel-specific metadata variant, size, published SHA-256 and ESP image (chip, segments, checksum and embedded SHA-256). A failure must prevent saving a verified BIN.
 
-通常操作は一画面で完結させる。機種が一つの間は選択欄を設けず、対応機種を明示する。
+Full images use the official full-package endpoint. Validate the model and channel, complete size, published checksum when available, bootloader/partition layout and application image. When no source SHA-256 is available, expose that limitation. Save the complete file unchanged.
 
-| エリア | 表示・操作 |
-|---|---|
-| アプリ情報 | アプリ名、アプリ版、X4 Pro対応、非公式ツールである旨。 |
-| 配布情報 | X4 Pro / Licorice EN版、配布バージョン、配布日時、転送サイズ、確認日時。 |
-| 更新内容 | 配布元の更新内容を原文で表示。英語の場合も自動翻訳しない。 |
-| 保存先 | 保存先フォルダ、変更ボタン、保存予定のファイル名。 |
-| 主操作 | 「再確認」「ダウンロード」「キャンセル」。処理状態に応じて有効・無効を切り替える。 |
-| 結果 | 現在の処理、進捗、完了・失敗の説明、「保存先を開く」。 |
-| 補助操作 | 「マニュアル」「設定」「このアプリについて」、必要時に開く詳細ログ。 |
+The Windows XOTA-only action validates the package then saves original bytes without generating a BIN or JSON. The browser's direct original-download action opens the official CDN URL and does not perform verification itself.
 
-アプリ版とFW版は別のラベルで表示する。たとえば「アプリ v1.0.0」と「配布FW 26110701」を混同させない。
+## Storage and privacy
 
-### 5.2 基本操作
+Portable Windows settings reside next to the executable; relative destinations can travel with the app directory. Writes are atomic and overwrite only confirmed paths. The browser stores bounded manifest history locally and offers verified Blobs. The server stores neither firmware binaries nor users' device credentials. The CORS bridge is restricted to allowed HTTPS origins, official routes and bounded requests; it is not a general proxy.
 
-1. 起動時に設定を読み込み、配布情報を自動取得する。
-2. 利用者がバージョンと更新内容を確認する。
-3. 必要に応じて保存先を変更する。
-4. 「ダウンロード」を押す。
-5. ダウンロード、復号・抽出、検証、保存を順に実行する。
-6. 「ダウンロード・検証完了」を表示し、保存先と導入手順への操作を提供する。
+## Distribution and acceptance
 
-起動時の自動処理は配布情報の取得までとする。同時に複数の取得処理を実行しない。通信・処理中も画面を操作できる構成とする。
-
-### 5.3 表示上の注意
-
-- 「最新版」は「公式APIが現在案内しているバージョン」という意味で使用する。全利用者・全配布経路における最新を保証する表現は避ける。
-- 前回の結果を残して再照会に失敗した場合は「前回確認時の情報」と日時を明示し、現在の取得成功と誤認させない。
-- FWの画面表示バージョンと、XOTA内部の管理用バージョンが異なる場合は、管理情報を別項目として記録する。
-- 日時のタイムゾーンは確認できる範囲で表示する。API側で不明な場合は、勝手に日本時間へ解釈しない。
-- EN版は配布物の区分を表す。日本語表示や地域設定については、対応するマニュアルへ案内する。
-
-## 6. 配布情報の取得（提案）
-
-### 6.1 原則
-
-- 機種定義に対応した公式Global側のAPIを利用する。
-- 言語パラメーターを英語にすることだけを、EN版である根拠にしない。
-- 現在の端末FWを入力させず、配布中のFWを取得できる方式を採用する。
-- 同じFW版の再取得を可能にする。
-- 「更新なし」「対象配布物なし」「APIエラー」「通信失敗」は区別する。
-- 不明な応答を「更新なし」として処理しない。
-
-### 6.2 取得後に保持する情報
-
-対象機種、内部モデル識別子、配布区分、バージョン、更新内容、ダウンロードURL、配布サイズ、配布日時、配布形式、OTA種別、アプリ本体のサイズ・ハッシュ、確認日時を保持する。項目の必須・任意は、実際のAPI応答と検証方式を確認したうえで決める。
-
-ダウンロード開始後は、一回の照会結果と取得ファイルを対応付ける。照会をやり直した場合に、別配布物のハッシュやサイズと混在させない。
-
-## 7. ダウンロード・抽出・検証（提案）
-
-### 7.1 処理順序
-
-1. 配布情報がX4 Pro用Licorice EN版として扱えることを確認する。
-2. 保存先の利用可否と、既存ファイルとの衝突を確認する。
-3. HTTPSで配布物を一時ファイルへ取得する。
-4. 受信サイズと、対応するXOTA形式・構造を確認する。
-5. 対応形式の復号・抽出を行う。
-6. アプリBINのサイズ、SHA-256、対応するESPイメージ構造を検証する。
-7. 検証成功後、最終ファイル名で保存する。
-8. 必要な追加保存を行い、結果を表示する。
-
-機種の判定は、ファイル名に「X4PRO」「EN」が含まれることだけに依存させない。照会対象、応答情報、取得元、利用できるイメージ情報を合わせて確認し、確認できる範囲と限界を実装・マニュアルに記録する。
-
-### 7.2 検証の扱い
-
-- 暗号化されたXOTAと、抽出後のアプリBINのサイズ・ハッシュを区別する。
-- APIのハッシュがどのデータを対象にするかを確認する。BIN用ハッシュをXOTA全体の検証値として扱わない。
-- XOTA内部にサイズ・ハッシュ等がある場合は、API情報や実データとの整合も確認する。
-- 必須の検証情報が不足する場合、ハッシュ不一致、形式未対応、明確な情報矛盾がある場合は、理由を表示して停止する。
-- 形式・鍵・配布経路が変わった場合に、検証を省略して処理を続ける機能は設けない。
-- 通信では証明書検証を有効にする。取得元とリダイレクト先は、確認した公式配布経路の範囲で扱う。
-
-検証成功は取得ファイルの整合性確認を意味する。端末の状態、導入操作、起動、日本語選択までを保証する表示にはしない。
-
-### 7.3 出力BIN
-
-出力するのは配布物から抽出したアプリ本体とし、独自パッチ、パディング、ブートローダー、NVS、個体情報を加えない。フルフラッシュイメージや端末全体のバックアップとは区別する。
-
-## 8. 保存・設定（提案。ただし設定保存場所は合意済み）
-
-### 8.1 フォルダ構成例
-
-```text
-XteinkOSDownloader/
-  XteinkOSDownloader.exe
-  LICENSE
-  THIRD_PARTY_NOTICES.md
-  settings.json            # 初回の設定保存時に作成
-  downloads/               # 初期のFW保存先
-  logs/                    # 必要時のローカルログ
-```
-
-実行形式によってはランタイム等の補助ファイルを追加する。設定の基準は、実際に利用者が置いたEXEのフォルダとする。起動時の作業ディレクトリや、EXE展開用の一時フォルダを基準にしない。
-
-### 8.2 ファイル名
-
-標準BIN名の例は以下とする。バージョン部分は取得情報から設定する。
-
-```text
-XT_Licorice_26110701_X4Pro_EN.bin
-```
-
-任意保存するXOTAと取得情報JSONには、対応関係が分かる名前を付ける。保存名に利用するAPIの文字列は、Windowsで使用できる名前へ整える。
-
-### 8.3 設定項目
-
-| 項目 | 初期値案 |
-|---|---|
-| FW保存先 | アプリフォルダ内の `downloads` |
-| 元のXOTAも保存する | オフ |
-| 取得情報JSONも保存する | オフ |
-| ウィンドウ位置・サイズ | 初期配置。次回起動時に復元 |
-
-アプリ内の保存先は相対指定で保持し、フォルダ移動後も追従させる。利用者が外部の保存先を選んだ場合は絶対指定で保持する。アプリフォルダの移動に外部保存先のファイル移動は伴わない。
-
-設定形式にはバージョンを持たせ、アプリ更新時の互換性を考慮する。壊れた設定を読み込んだ場合は説明を表示し、元ファイルを保持したうえで初期設定による利用を可能にする。
-
-### 8.4 保存時の動作
-
-- 同名ファイルがある場合は上書きを確認する。処理完了まで既存BINを保持する。
-- 同じバージョンでも内容が異なる可能性を考慮し、版番号の一致だけで取得を省略しない。
-- 未検証・未完了のデータを完成済みBINの名前で残さない。
-- BIN保存が成功し、任意のXOTA・JSON保存だけが失敗した場合は、BINの成功と追加保存の失敗を分けて表示する。
-- 設定やログを書き込めない場合に、無断で別の常設保存先へ切り替えない。設定保存の失敗とFW保存の可否は区別して説明する。
-- 配布ZIPに、開発者の設定・ログ・取得済みFWを含めない。
-
-## 9. 状態・エラー対応（提案）
-
-| 状態 | 主な表示・動作 |
-|---|---|
-| 未確認 | 配布情報を取得していないことを表示。 |
-| 照会中 | 照会中であることを表示。重複実行を防ぐ。 |
-| 取得可能 | 配布情報を表示し、ダウンロードを有効にする。 |
-| ダウンロード中 | 受信量と総サイズ、判明する場合は割合を表示。 |
-| 復号・抽出中 | 処理段階を表示。実測できない割合を作らない。 |
-| 検証中 | 検証中であることを表示。 |
-| 保存中 | 保存中であることを表示。 |
-| 完了 | 検証済みBINの保存先、保存先を開く操作、導入手順への案内を表示。 |
-| 中止 | 中止結果を表示し、一時ファイルを整理。再実行可能にする。 |
-| 失敗 | 失敗した段階、理由、次に試す操作を表示。 |
-
-キャンセルは処理段階の安全な境界で受け付ける。保存確定中など即時中断できない場合は、その状態を表示する。アプリ終了時に処理中であれば、終了による中止を確認する。
-
-主なエラー分類は、ネットワーク・タイムアウト、API応答、対象配布物なし、URL無効・失効、未対応形式、復号・検証、空き容量・権限・ファイル使用中、設定保存とする。自動再試行は有限回とし、タイムアウト・再試行回数は通信確認後に設定する。
-
-## 10. ログ・問い合わせ（提案）
-
-画面には日本語で対処に必要な説明を出し、詳細な技術情報は別表示にする。エラー発生だけで外部へ情報を送信しない。
-
-「報告用情報をコピー」では、アプリ版、OS情報、対象機種、FW版、処理段階、エラー分類、検証結果を取得できるようにする。ユーザー名を含むパス、個体情報、トークンやURLのクエリー等の不要な情報は含めない。
-
-ローカルログにはサイズ・世代数の上限を設ける。上限値とローテーション方式は実装時に決める。問い合わせはGitHub Issuesを基本とし、コピーした情報を利用者自身が確認して投稿できる形にする。
-
-## 11. 将来の機種追加に備えた構成（合意A04の具体化案）
-
-### 11.1 責務の分離
-
-| 構成要素 | 責務 |
-|---|---|
-| 機種定義 | 表示名、機種ID、照会モデル、配布区分、取得・検証方式、保存名規則を保持する。 |
-| APIクライアント | 照会と応答の解釈を行い、共通の配布情報へ変換する。 |
-| ダウンローダー | 通信、進捗、キャンセル、一時ファイルの管理を行う。 |
-| 配布形式処理 | 対応するXOTA等の復号・抽出を担当する。 |
-| 検証処理 | サイズ、ハッシュ、イメージ構造、利用可能な機種情報を検証する。 |
-| 保存・設定 | 保存確定、名前衝突、設定の読み書きを担当する。 |
-| GUI | 情報表示と利用者の操作、処理状態の反映を担当する。 |
-
-画面やダウンローダーの各所へX4 Pro固有値を直接埋め込まない。同じ方式の機種は定義追加で流用し、異なるAPI・形式には個別の処理を追加できる設計とする。機種追加が常に設定一件だけで済むとは仮定しない。
-
-初版はX4 Proのみを画面に表示する。複数機種対応時に選択UIを追加し、機種変更時は前の配布情報を破棄して取り違えを防ぐ。未検証の機種を自動で有効にしない。
-
-### 11.2 実装方式
-
-実装ではPython・Tkinter・PyInstaller・cryptographyと標準urllibを採用した。詳細と確認環境はIMPLEMENTATION.mdに記載する。
-
-## 12. マニュアル（章分離は合意済み。構成は提案）
-
-GitHub Pagesで公開し、アプリから開けるようにする。原稿はMarkdownで管理し、画面名・ボタン名を実装と合わせる。
-
-| 章 | 内容 |
-|---|---|
-| 1. はじめに | 目的、対象機種、非公式ツールの説明、必要なもの、最短手順への入口。 |
-| 2. ダウンロードと起動 | 配布ZIPの取得・展開・起動、Windowsの警告、配置場所。 |
-| 3. FWの取得と確認 | 画面写真付き操作、配布情報、保存先、進捗、検証結果。 |
-| 4. Rescue OSからFWを導入する | Rescue OS導入済みを前提に、バックアップ、SDへのコピー、書き込み、導入後の確認を説明。 |
-| 5. Rescue OSの準備 | 独立した章。導入元、対象環境、準備、確認方法を説明。必要な方を本編から案内。 |
-| 6. EN版・表示言語・リージョン | 配布物、言語設定、地域設定の違いと、本アプリが行う処理の範囲。 |
-| 7. 設定とファイル | ポータブル構成、設定の保存・引き継ぎ、XOTA・JSONの追加保存。 |
-| 8. 困ったとき | 通信・検証・保存の失敗、FW導入後の確認、報告用情報の取得。 |
-| 9. 更新履歴・問い合わせ | 変更履歴、既知の問題、Issuesへの案内。 |
-
-Rescue OSの準備章に新規導入のどこまでを含めるかは未確定とする。実際に案内する版・端末状態・導入方式を確認して範囲を確定し、異なる環境の操作を一つの手順に混在させない。
-
-マニュアルには対象アプリ版、画面写真の版、実機で確認したFW・Rescue OS・端末構成を明記する。未検証の手順を検証済みとして掲載しない。ファイル取得の完了と、端末上の導入・日本語表示の確認を分けて説明する。
-
-参考とする既存マニュアル：
-
-- [日本語XTC GUI Studio マニュアル](https://miya-bee.github.io/nihongo--xtc-gui-studio-manual/)
-- [同マニュアルの元リポジトリ](https://github.com/miya-bee/nihongo--xtc-gui-studio-manual)
-
-## 13. GitHubでの公開（提案）
-
-| 用途 | 名称・構成案 |
-|---|---|
-| リポジトリ名 | `licorice-en-downloader` |
-| EXE名 | `XteinkOSDownloader.exe` |
-| 配布ZIP名 | `XteinkOSDownloader-v1.0.0-windows-x64.zip` |
-| マニュアル名 | Xteink OS Downloader 操作マニュアル |
-| README | 概要、対応機種・OS、配布物、マニュアル、問い合わせへの入口。 |
-| Releases | ポータブルZIP、変更履歴、配布ZIPのSHA-256。 |
-| Pages | 日本語マニュアル。 |
-| Issues | 不具合報告、機能要望、対応機種追加要望のテンプレート。 |
-
-ソースコード、マニュアル原稿、ビルド手順は一つのリポジトリで管理する案を基本とする。FWは利用時に公式配布先から取得し、リポジトリやアプリの配布ZIPには同梱しない。
-
-アプリ本体はMITライセンスとする（2026年11月13日合意）。公開先はmiya-bee/licorice-en-downloader、マニュアルはhttps://miya-bee.github.io/licorice-en-downloader/ とする。利用するライブラリや参照コードのライセンス・第三者表記も同梱する。
-
-公開作業時には、ソースからのビルド方法、依存関係のバージョン、配布物の検証方法を記録する。新版ZIPには設定・ログを含めず、既存の設定や取得済みFWを保持して更新できる手順を案内する。
-
-## 14. 検証計画・初版の受入条件（提案）
-
-### 14.1 アプリの受入条件
-
-- 対応Windows上で、実行環境の別途導入なしに配布ZIPから起動できる。
-- 一般利用者権限、日本語・空白を含むパスで起動・保存できる。
-- 公式APIからX4 Pro用Licorice EN版を取得し、対応するアプリBINを保存できる。
-- BINのサイズ・SHA-256・イメージ検証に成功した場合だけ、検証完了を表示する。
-- 破損データ、サイズ・ハッシュ不一致、未対応形式、対象外の情報を検出して停止できる。
-- 「更新なし」とエラーを区別し、同一版を再取得できる。
-- 通信失敗、キャンセル、保存失敗で未検証BINを完成名で残さず、既存BINを保持する。
-- 画面が処理中も応答し、重複実行を防げる。
-- 同名ファイル確認、追加保存の部分失敗を適切に表示できる。
-- 設定がEXEと同じフォルダに保存され、アプリ内保存先がフォルダ移動後も追従する。
-- 設定破損や保存不可を説明し、異常終了や無断の保存先変更を起こさない。
-- 報告用情報に不要な個人情報を含めない。
-
-### 14.2 検証方法
-
-API応答の正常・異常ケースと、形式解析・検証・既存ファイル保護は、再現可能な自動テストで確認する。正常な公式配布物による照会から保存までの通し確認と、配布EXEのWindows上での操作確認を行う。
-
-手元の実機で、出力BINを対象のRescue OSから導入できることを確認し、マニュアルへ確認環境と結果を記載する。実機確認を実施できていない場合は、その点を公開判断時に明示し、確認済みと表記しない。
-
-### 14.3 公開物の受入条件
-
-- マニュアルのボタン名・画面写真が公開版と一致する。
-- 最短手順からFW取得、導入手順、Rescue OS準備章へ辿れる。
-- 配布ZIPの内容とSHA-256を確認できる。
-- ソースからのビルド手順と、必要な第三者表記が揃っている。
-- 開発者の設定、ログ、取得済みFW、個体バックアップを含めない。
-
-## 15. 実装前の技術確認
-
-以下は仕様策定時に確認項目として挙げたものである。2026年11月13日の開発でAPI照会・取得・形式・検証等を確認した結果はIMPLEMENTATION.mdに記録した。過去の成功例を将来のAPI動作の保証とせず、変更時にも再確認する。
-
-| ID | 確認事項 |
-|---|---|
-| T01 | 公式Global側APIの現在のURL、メソッド、照会項目、ヘッダー、認証の要否。 |
-| T02 | 実端末IDやアカウントなしで、X4 Pro用EN版の現在の配布情報を取得できること。 |
-| T03 | 同一版でも取得可能な照会方法と、「更新なし」の正しい解釈。 |
-| T04 | EN版の識別根拠、モデル識別子、配布区分、ダウンロード元とリダイレクト。 |
-| T05 | APIのサイズ・ハッシュの対象、欠落時の扱い、XOTA内部情報との対応。 |
-| T06 | 現行XOTAの復号・抽出方法、利用コード・ライブラリと第三者表記。 |
-| T07 | 公開バージョンと内部管理バージョン、配布日時の意味・タイムゾーン。 |
-| T08 | 出力BINの形式と、対象Rescue OSでの導入手順・実機動作。 |
-
-### 15.1 過去の調査資料
-
-既存ワークスペースの `rescue_os_region_analysis` に、2026年11月12日の調査記録がある。本書では設計の参考に使用しており、最新の照会結果とはしていない。
-
-- `FINDINGS.md`：Global/CNの配布差、API照会、XOTA抽出・検証の記録。
-- `global-licorice.json`：過去に保存されたGlobal側の応答。
-- `README-licorice-japanese-ja.md`：EN版の取得物と導入手順の記録。
-- `xota-upstream.rs`：過去の調査で参照した形式処理の資料。
-
-当時の対象は `https://api-prod.xteink.cc/api/v1/check-update` とモデル `ESP32S3_X4_TL_Licorice` で、配布版 `26110701` のEN版を取得した記録がある。これは実装時に再確認する値であり、固定の最新版番号としてコードに埋め込まない。
-
-## 16. 残る選定事項
-
-合意済み事項を維持し、以下を実装着手前または技術確認時に具体化する。
-
-1. 第3章以降の設計提案の採用範囲、特に起動時の自動照会とXOTA・JSONの追加保存。
-2. 正式な対応Windows・CPUと、言語・GUI・EXE化方式。
-3. Rescue OS準備章で扱う版・端末状態・新規導入の案内範囲。
-4. 公開ライセンスはMIT、公開先はmiya-bee/licorice-en-downloaderに確定。初回公開は開発版v0.1.1とする。
-5. タイムアウト、再試行、ログ上限等の具体値。
-
-本仕様書の作成は、GitHubリポジトリの作成、公開、FW配布、端末書き込みを実施したことを意味しない。
+Windows x64 ZIP includes the app, localized manuals, project documentation and relevant licenses. GitHub Pages serves the browser edition. The development branch runs Python, JavaScript and bridge tests and publishes isolated prereleases; stable release and Pages publication follow tested merges. Acceptance requires profile isolation, correct verification failures, stable selection, correct download modes and successful packaging. Actual installation, boot and device recovery require separate hardware testing.

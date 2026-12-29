@@ -18,6 +18,11 @@ sys.path.insert(0, str(BASE))
 from licorice import __version__
 
 
+DOCUMENTATION_FILES = ("README.txt", "README.md", "README.RU.md", "README.JA.md", "LICENSE",
+                       "THIRD_PARTY_NOTICES.md", "BUG_AUDIT.md", "IMPLEMENTATION.md",
+                       "SPECIFICATION.md", "RELEASE_NOTES.md")
+
+
 def copy_package_licenses(package, destination):
     dist = importlib.metadata.distribution(package)
     count = 0
@@ -69,7 +74,7 @@ def main():
         stage = Path(temporary) / "XteinkOSDownloader"
         stage.mkdir()
         shutil.copy2(dist / "exe" / "XteinkOSDownloader.exe", stage)
-        for name in ("README.txt", "LICENSE", "THIRD_PARTY_NOTICES.md", "BUG_AUDIT.md"):
+        for name in DOCUMENTATION_FILES:
             shutil.copy2(BASE / name, stage)
         shutil.copytree(BASE / "docs", stage / "docs")
         shutil.copytree(BASE / "licenses", stage / "licenses")

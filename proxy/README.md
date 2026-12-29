@@ -1,4 +1,4 @@
-# Licorice CORS bridge
+# Xteink CDN Bridge
 
 Ограниченный CORS bridge для официального XTEINK Global API, CDN пакетов XOTA и каталога полных пакетов XT-Cloud. GitHub Pages остаётся статическим сайтом: proxy нужно отдельно развернуть на инфраструктуре, которой вы управляете.
 
@@ -75,60 +75,26 @@ npm test
 3. Из корня клонированного репозитория выполните:
 
 ```sh
-sudo useradd --system --no-create-home --shell /usr/sbin/nologin xteink-proxy
-sudo install -d -m 755 /opt/xteink-proxy
-sudo cp proxy/*.js proxy/package.json proxy/.env.example /opt/xteink-proxy/
-cd /opt/xteink-proxy
-sudo cp .env.example .env
-sudo chmod 640 .env
-sudo chown root:xteink-proxy .env
-sudoedit .env
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin xteink-cdn-bridge
+sudo install -d -m 755 /opt/xteink-cdn-bridge
+sudo cp proxy/*.js proxy/package.json /opt/xteink-cdn-bridge/
+sudo install -m 640 -o root -g xteink-cdn-bridge proxy/.env.example /opt/xteink-cdn-bridge/.env
+sudoedit /opt/xteink-cdn-bridge/.env
+sudo cp proxy/xteink-cdn-bridge.service proxy/xteink-history-collector.service proxy/xteink-history-collector.timer /etc/systemd/system/
 ```
 
-Укажите HOST=127.0.0.1, PORT=8787 и PAGE_ORIGINS с разрешёнными origin. Не открывайте порт 8787 наружу. Запустите npm test перед вводом в эксплуатацию.
+Команды предназначены для новой установки. При обновлении существующей сохраните .env и историю. Укажите HOST=127.0.0.1, PORT=8787 и точный PAGE_ORIGINS. Не открывайте порт 8787 наружу. При необходимости исправьте ExecStart в unit-файлах по выводу command -v node. Проверьте конфликты порта и выполните npm test в каталоге proxy.
 
-Создайте /etc/systemd/system/xteink-proxy.service (путь ExecStart уточните по command -v node):
-
-```ini
-[Unit]
-Description=Xteink restricted CORS bridge
-After=network-online.target
-Wants=network-online.target
-[Service]
-Type=simple
-User=xteink-proxy
-Group=xteink-proxy
-WorkingDirectory=/opt/xteink-proxy
-EnvironmentFile=/opt/xteink-proxy/.env
-Environment=HISTORY_FILE=/var/lib/xteink-proxy/history.json
-ExecStart=/usr/bin/node /opt/xteink-proxy/server.js
-Restart=on-failure
-RestartSec=3
-StateDirectory=xteink-proxy
-StateDirectoryMode=0750
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-[Install]
-WantedBy=multi-user.target
-```
+Сначала запустите сборщик, который создаёт StateDirectory=/var/lib/xteink-proxy через systemd, затем мост и таймер.
 
 ```sh
-sudo systemctl daemon-reload
-sudo systemctl enable --now xteink-proxy
-sudo systemctl status xteink-proxy --no-pager
-sudo journalctl -u xteink-proxy -n 50 --no-pager
-```
-
-Установите и включите почасовой сборщик. Сначала выполните один сбор вручную и проверьте его журнал:
-
-```sh
-sudo cp proxy/xteink-history-collector.service proxy/xteink-history-collector.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl start xteink-history-collector.service
 sudo systemctl status xteink-history-collector.service --no-pager
 sudo journalctl -u xteink-history-collector.service -n 30 --no-pager
+sudo systemctl enable --now xteink-cdn-bridge.service
+sudo systemctl status xteink-cdn-bridge.service --no-pager
+sudo journalctl -u xteink-cdn-bridge.service -n 50 --no-pager
 sudo systemctl enable --now xteink-history-collector.timer
 sudo systemctl list-timers xteink-history-collector.timer --no-pager
 ```

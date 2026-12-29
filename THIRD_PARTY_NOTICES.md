@@ -1,38 +1,27 @@
-# 第三者表記
+# Third-party notices
 
-## XOTA形式の解析資料
+## Original project
 
-XOTAの構造、OTA種別ごとの鍵テーブルと導出式、AES-128-CTRの適用方法は、以下のMITライセンスのコードを参照してPythonで実装しています。
+Xteink OS Downloader is a fork of [miya-bee/licorice-en-downloader](https://github.com/miya-bee/licorice-en-downloader), Copyright (c) 2026 miya-bee, MIT License. Evoll maintains this fork and its subsequent modifications. Both notices are included in LICENSE.
 
-- プロジェクト：crosspoint-reader/crosspoint-tools
-- 資料：https://github.com/crosspoint-reader/crosspoint-tools/blob/master/unlocker-tool/crates/unlocker-core/src/xota.rs
-- ライセンス：https://github.com/crosspoint-reader/crosspoint-tools/blob/master/LICENSE
-- 著作権：Copyright (c) 2025 SoFriendly
+## XOTA format reference
 
-ライセンス全文は `licenses/crosspoint-tools-MIT.txt` に同梱しています。端末の解除・配信・書き込みに関する実装は含みません。
+The Python implementation of XOTA format parsing, OTA-specific key tables/derivation and AES-128-CTR uses the MIT-licensed reference implementation from [crosspoint-reader/crosspoint-tools](https://github.com/crosspoint-reader/crosspoint-tools/blob/master/unlocker-tool/crates/unlocker-core/src/xota.rs), Copyright (c) 2025 SoFriendly. See [upstream license](https://github.com/crosspoint-reader/crosspoint-tools/blob/master/LICENSE) and the bundled `licenses/crosspoint-tools-MIT.txt`. This utility does not include device unlocking or flashing.
 
 ## cryptography
 
-AES-128-CTRの復号にcryptography 46.0.5を利用します。Apache License 2.0またはBSDのデュアルライセンスです。公式資料：https://cryptography.io/
+The Python cryptography library provides AES-128-CTR. It is dual-licensed under Apache License 2.0 or BSD. See https://cryptography.io/. The Windows package includes the installed dependency's license files in `licenses/cryptography/`.
 
-配布版には、使用したパッケージに同梱されたライセンス全文を `licenses/cryptography/` にコピーします。バイナリに含まれる第三者コンポーネントの表記も同ライセンス文書を参照してください。
+## Python, Tcl/Tk, PyInstaller and Pillow
 
-## Python / Tcl/Tk / PyInstaller
+The application uses Python and Tkinter (Tcl/Tk). PyInstaller packages the portable executable. Their licenses and the PyInstaller exception are provided in the Windows ZIP's `licenses/` directory. When the matching Tcl 8.6.12 license is absent from the build environment, the bundled copy from https://github.com/tcltk/tcl/blob/core-8-6-12/license.terms is used. BUILD_INFO.json records build versions. Pillow is used to generate the executable's ICO during packaging.
 
-Pythonの標準ライブラリとTkinter（Tcl/Tk）を利用し、EXE化にPyInstallerを利用します。配布版の `licenses/` に、ビルド環境に同梱された各ライセンスとPyInstallerの例外条項を収録します。Tcl 8.6.12のライセンスが環境にない場合は、同じ版の公式ソースから収録した `licenses/tcl8.6.12-license.terms` を使用します（出典：https://github.com/tcltk/tcl/blob/core-8-6-12/license.terms）。バージョンは `BUILD_INFO.json` に記録します。
+## Historical CORS bridge dependency
 
-## XTEINKのファームウェア
+Earlier versions used the MIT-licensed [kurrx/cors-proxy](https://github.com/kurrx/cors-proxy), derived from CORS Anywhere, Copyright (C) 2013–2021 Rob Wu and Copyright (C) 2024 Kurbanali Ruslan. The current bridge uses built-in Node.js HTTP/HTTPS modules and no longer depends on that package.
 
-ファームウェアはXTEINKの公式配布先から利用時に取得します。アプリのソースや配布ZIPにFWを同梱せず、独自パッチも加えません。XTEINKとLicoriceに関する名称は製品・配布物を識別するために使用しています。本アプリはXTEINKの公式アプリではありません。
+## Firmware and archive sources
 
+XTEINK firmware remains the property of its respective rights holders and is obtained from the manufacturer's official distribution endpoints. The repository and Windows ZIP do not contain firmware. XTEINK and Licorice identify the devices and distributions; this project is not affiliated with XTEINK.
 
-## CORS bridge
-
-The optional browser CORS bridge in `proxy/` uses the MIT-licensed npm package `cors-proxy`, a derivative of CORS Anywhere.
-
-- Project: https://github.com/kurrx/cors-proxy
-- License: MIT
-- Upstream copyright: Copyright (C) 2013–2021 Rob Wu; Copyright (C) 2024 Kurbanali Ruslan
-- The package source and license should remain attributed to their original authors. The application-specific adapter in `proxy/server.js` is part of this repository.
-
-The generic package is not exposed as an unrestricted proxy: the adapter only forwards allowlisted XTEINK OTA API requests and signed .xota file downloads.
+The bundled Global link catalog credits the [unofficial XTEINK Firmware Archive](https://xtos-archive.notion.site/XTEINK-Firmware-Archive-43462351328781ddaf08e12e766f2def) for its historical links and release descriptions. The project retains links and metadata only.

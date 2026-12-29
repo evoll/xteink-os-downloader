@@ -6,15 +6,15 @@ This fork supports XTEINK X4 Pro and X4 Classic and two Global firmware channels
 
 Extract the Windows ZIP and run XteinkOSDownloader.exe. Settings are saved next to the EXE.
 The UI is available in Japanese, English and Russian. It follows the Windows display language by default.
-To change it: Settings > 表示言語 / Language, then restart the app.
+To change it: Settings > Language, then restart the app.
 
-1. Select the device and firmware channel.
+1. Select Application BIN or Full Images, then the device and firmware channel.
 2. Check the release information returned by the official Global API and the destination.
-3. Click "Download BIN", or use the arrow next to it to save only the original XOTA.
-4. Wait until the status reads "Downloaded and verified".
-5. Click "Open folder" to find the verified BIN.
+3. Click "Download BIN" or "Download full image", or use the arrow in Application BIN mode to save only the original XOTA.
+4. Wait until the operation completes successfully.
+5. Click "Open folder" to find the saved file.
 
-For details, open docs/en/index.html, docs/index.html or docs/ru/index.html.
+For details, open docs/index.html (English), docs/ru/index.html (Russian) or docs/ja/index.html (Japanese).
 
 Rescue OS (release article by its author "E", in Japanese):
 https://note.com/ample_zephyr2723/n/necd67d1bccb3
@@ -25,4 +25,4 @@ Unofficial tool. It downloads and verifies firmware but does not write to the de
 Installing or booting the produced BIN on a real device has not been verified.
 The app is released under the MIT License. See LICENSE and THIRD_PARTY_NOTICES.md.
 Source and releases: https://github.com/evoll/xteink-os-downloader
-Online manual: https://evoll.github.io/xteink-os-downloader/manual/en/
+Online manual: https://evoll.github.io/xteink-os-downloader/manual/

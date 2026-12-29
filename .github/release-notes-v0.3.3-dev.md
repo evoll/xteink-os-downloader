@@ -12,4 +12,6 @@
 
 - Adds the new unified Xteink OS Downloader app icon, window icon, header and web favicon.
 
+- Rewrites the project documentation in English, with complete Russian and Japanese READMEs and manuals, separate device profiles and retained upstream/Evoll copyright notices.
+
 This is a test prerelease from dev. GitHub Pages continues to publish from main after testing and merge.

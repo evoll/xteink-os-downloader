@@ -1,51 +1,34 @@
-# バグ調査・修正記録
+# Xteink OS Downloader — bug audit
 
-対象：v0.1.0 → 修正版 v0.1.1 ／ 2026年11月13日
+This record covers the Evoll fork. Earlier upstream changes remain available in Git history.
 
-## 調査方法
+## Corrected defects
 
-既存29件のテストを実行後、保存の確定境界、通信の中断と異常応答、設定読み込み、画面サイズ、終了処理、報告情報を確認した。追加テストで従来の失敗を確認し、修正後の46件がすべて成功した。公開ファームウェアの再配布や端末の書き込みは行っていない。
-
-## 修正事項
-
-| ID | 不具合・条件 | 修正 |
+| Area | Defect | Correction and regression coverage |
 |---|---|---|
-| B01 | 一時ファイルの書き込み・同期中にキャンセルしても、その後に既存BINが置き換わる。 | 最終ファイルへの反映直前にも中止要求を確認し、旧BINを保持する。 |
-| B02 | 一つのファイルの上書きを承認すると、確認後に別操作で作られた同名の出力ファイルまで上書きできる。 | GUIで確認したファイル名の一覧を保存処理へ渡し、対象外は上書きしない。CLIの明示的な全体上書き指定とは区別する。 |
-| B03 | HTTPの一定量を読み切る処理が、少量ずつ届く通信で中止や時間予算の確認を遅らせる。接続時間が転送予算から外れる。中止した通信失敗が通常エラーになる。 | 単回読み取りへ変更し、接続・再試行を含む時間予算を読み取りの境界で確認する。中止要求の分類を優先する。異常なHTTP応答も説明可能な通信エラーにする。 |
-| B04 | 小さい画面や高DPIで下部の操作・マニュアルへのボタンが隠れる。 | 主要操作を固定し、配布情報・保存先はスクロールで参照できるようにする。 |
-| B05 | 保存成功後に保存先を変更しても「保存先を開く」が前回のフォルダを開く。 | 現在画面に指定されている保存先を開く。 |
-| B06 | 不正なUnicodeを含む設定で保存時に例外が発生する。設定ファイルの存在確認の権限エラーで起動が止まる。ドライブ相対指定等を誤って受理する。 | 設定の読み込み時・保存時に保存先を検証する。権限エラーも保護された初期設定へ復旧し、壊れた元データを保管する。 |
-| B07 | 不正なUnicodeを含むAPIの更新内容がGUIへ到達する。深すぎるJSONで通常のAPIエラー処理を抜ける。 | GUIへ渡す前にUTF-8として検証し、JSONの深さによる例外もAPIエラーとして扱う。 |
-| B08 | 起動直後の終了時などに、保留中の自動照会が終了処理へ割り込む余地がある。 | 終了中は新規処理を開始せず、起動時の予約コールバックを終了時に取り消す。 |
-| B09 | 報告ダイアログを開いた後にバックグラウンド処理が完了すると、表示と異なる内容がコピーされる。 | ダイアログへ表示した時点の報告をコピーする。 |
+| Device and channel | Wrong firmware offered when switching profiles | Separate API models, OTA types, encrypted metadata and URL validation. Python and JavaScript manifest tests. |
+| Full images | Full BINs appeared in OTA history, or belonged to another device/channel | Separate full-package catalog, model/channel filtering and full-image names. Archive tests in both clients. |
+| Full-image descriptions | OTA notes were attached to full-package records | Use only the selected full-package record's own notes. |
+| History | Previously seen versions disappeared | Bounded local manifest history, VPS collection (50 per device/channel), and validated bundled Global links. Deduplicate versions within the selected profile. |
+| Archive sizes | Imported links had unknown package sizes | Record CDN HEAD sizes where available; derive plaintext size from XOTA overhead and verify on download. |
+| Desktop selectors | Wheel navigation cycled between items; selecting an older entry moved it to the top | Keep stable order and restore readonly comboboxes after requests. Current API version takes label precedence over server history. GUI tests exercise wheel boundaries and tab changes. |
+| Web metadata | A pending OTA check blocked switching to full images | Cancel superseded requests, check request identity and apply deadlines; ignore stale results. |
+| Web downloads | Previous BIN link remained after changing version | Clear prepared download and fallback state; revoke obsolete object URLs. |
+| XOTA-only download | No direct original-package choice | Compact menu in application mode; hidden in full-image mode. Desktop verifies the original bytes before writing; web opens the official CDN URL directly. |
+| Source integrity | Invalid target, incomplete package, malformed metadata, incorrect SHA-256 or ESP image | Reject before committing verified output. Full images also validate layout and available source checksum. |
+| Saving | Cancellation, filename conflicts and failed optional writes | Atomic writes, explicit overwrite consent, partial-success warnings for optional extras. |
+| Settings and network | Broken JSON, malformed manifests, slow transfers, missing optional fields | Bounded parsing and transfers, recovery of settings, useful errors and cancellation. |
+| CORS | Unexpected hosts, paths and origins could expose a general proxy | Exact origin, official API/CDN allowlists, bounded redirects, rate and size limits. Proxy tests cover accepted and rejected routes. |
+| Branding | Generic title-bar icon and different desktop/web artwork | Shared artwork and multi-resolution ICO; tests verify PNG dimensions, ICO sizes and Tk image loading. |
 
-B02は従来の上書き指定のコード経路から確認し、確認後にファイルが現れる状況を追加テストで再現した。B08のコールバック取消と終了中の開始禁止も、それぞれ追加テストで確認した。
+## Validation
 
-また、x64以外のPythonでx64名の配布物を作らないよう、ビルド時の実行環境確認を追加した。
+- `python -m unittest discover -s tests -v` covers firmware parsing, decryption, archive layout, storage, localization and GUI regressions.
+- `node --test tests/*.test.mjs` covers web firmware and request control.
+- `npm test --prefix proxy` covers bridge and collector behavior.
+- Windows CI runs widget tests and builds the portable EXE. The tests use synthetic firmware fixtures, not vendor binaries.
+- New development work is isolated on `dev`; GitHub Pages remains on `main`.
 
-## 検証範囲
+## Remaining limitations
 
-- オフラインの回帰テスト46件が成功。正常・異常・中止・既存ファイルの保護・GUIの状態と配置を確認。
-- 表示倍率125%の通常画面、小さい画面、高い倍率での主要操作とスクロール到達性を確認。
-- 公式API・配布先での取得、XOTA復号、BIN検証・保存をCLIと修正版EXEの両方で再確認。EN版26111201、BIN 6,168,800バイト、SHA-256はf8f09188b945b102a9c23fab76ce0fdb5c8f0f7ecf195c7d84268f1ea7cc48ab。
-- Windows EXEのビルドと、配布ZIPの破損・混入・チェックサムを確認。
-
-## 未検証・制約
-
-- 出力BINの実機導入・起動・日本語選択は、この監査では実施していない。
-- 別PC・すべてのWindows版・すべてのモニター配置での動作を保証するものではない。
-- 通信の中止は読み取り境界で反映する。接続・OSの通信処理待ちでは即時に反映できない場合がある。
-- 強制終了・電源断まで含めたファイル保存の耐障害性や、あらゆる外部プロセスとの競合を保証するものではない。
-
-## 追加調査（修正版 v0.2.1、2026年11月21日）
-
-v0.2.0の64件のテストを実行後、API応答の型、設定ファイル、GUI操作を再確認した。追加テストで従来の失敗を確認し、修正後の68件が日本語・英語の両方で成功した。
-
-| ID | 不具合・条件 | 修正 |
-|---|---|---|
-| B10 | APIが任意項目の `change_log`・`upload_time`・`checksum` に `null` を返すと、配布情報全体を不正と判定し、取得できなくなる。 | `null` は項目なしとして扱う。文字列・オブジェクト以外の型は従来どおり拒否する。 |
-| B11 | タッチパッドの細かいスクロール量（1ノッチ未満）が切り捨てられ、本文がスクロールしない。 | スクロール量を累積し、1ノッチ分に達したら移動する。 |
-| B12 | BOM付きUTF-8で保存された `settings.json` を壊れた設定として扱い、初期設定に戻す。 | BOMの有無にかかわらず読み込む。保存はBOMなしのまま。 |
-
-「保存先を開く」が現在の指定先を開く動作はB05の仕様どおりのため、変更していない。
+Historical CDN links may expire or disappear. The collector cannot recover versions it never observed, and a full image may lack a published SHA-256. Real-device installation and boot of every supported firmware have not been independently verified by the project. This utility does not flash devices. Test status should be checked for the exact commit or release rather than inferred from this document.

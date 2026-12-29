@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#193c2c">
+<link rel="icon" type="image/png" href="../images/app-icon.png">
+<link rel="stylesheet" href="../manual.css">
+<title>Xteink OS Downloader — ユーザーマニュアル</title>
+</head>
+<body><main>
+<header><div class="brand"><img src="../images/app-icon.png" alt="" width="48" height="48"><h1>Xteink OS Downloader — ユーザーマニュアル</h1></div><p>Windows ポータブル版 / Web 版 · X4 Pro / X4 Classic</p><nav aria-label="Language"><a href="../index.html" hreflang="en">English</a> · <a href="../ru/index.html" hreflang="ru">Русский</a> · <a href="../ja/index.html" hreflang="ja">日本語</a></nav></header>
+<section><h2>概要</h2><p>XTEINK X4 Pro / X4 Classic の公式 Global ファームウェアを取得し、ローカルで検証して保存する非公式ツールです。端末への書込み、地域変更、ファームウェア改変を行いません。</p><p>両機種とも Licorice EN (Global、初期設定) と XT/XTOS (Global) に対応します。フルイメージは公式カタログに該当するものがある場合のみ表示します。</p></section>
+<section><h2>起動</h2><ol><li><a href="https://github.com/evoll/xteink-os-downloader/releases">リリース</a>から Windows x64 ZIP を取得し、書込み可能なフォルダに展開して <code>XteinkOSDownloader.exe</code> を実行します。</li><li>または HTTPS 対応ブラウザーで <a href="https://evoll.github.io/xteink-os-downloader/">Web 版</a> を開きます。</li><li>機種、チャンネル、版を選んで日時、サイズ、更新内容を確認します。</li></ol><p>表示言語はシステムに従います。Windows は設定で変更後再起動、Web は言語メニューで切り替えます。</p></section>
+<section><h2>アプリ BIN と元の XOTA</h2><ol><li><strong>アプリ BIN</strong> タブを選びます。</li><li>機種・チャンネルに合う現行版または過去版を選び、必要に応じて再確認します。</li><li>BIN ダウンロードを実行します。公式 XOTA を取得、復号、検証し、検証済み BIN を保存します。</li><li>元の XOTA のみ保存するにはボタン横の矢印を使います。Windows は検証後保存し、Web は公式 CDN の直接リンクを開きます。</li></ol><p>CORS エラー時は直接リンクから取得したファイルをブラウザーで選んでローカル検証できます。別サーバーにファイルを送信しません。</p></section>
+<section><h2>フルイメージ</h2><p><strong>フルイメージ</strong> タブを開き、機種、チャンネル、公開版を選びます。専用カタログのメタデータを使用し、サイズ・構造・公開 SHA-256（ある場合）を検証後、全体を保存します。公開ハッシュがない場合は表示されます。XOTA メニューはありません。</p><div class="warning">フル flash イメージとアプリ BIN は異なります。代用せず、機種との互換性と導入方法を確認してください。</div></section>
+<section><h2>バージョン履歴</h2><p>公式 API の現行版、機種・チャンネル別最大24件のローカル履歴、最大50件のサーバー収集履歴、検証済み Global アーカイブリンクが利用できます。サーバーはリンクとメタデータのみ保存します。過去リンクは失効することがあり、不明な更新内容は作成しません。フルイメージは別管理です。</p></section>
+<section><h2>導入と Rescue OS</h2><p>このアプリは端末に書き込みません。<a href="https://note.com/ample_zephyr2723/n/necd67d1bccb3">Rescue OS 作者 E の記事</a>は X4 Pro 向けです。最新の手順、機種互換性、バックアップ、復元方法を確認してください。X4 Classic への導入や全ファームウェアの組合せは未検証です。Global 版の取得だけでは全言語の利用や地域変更は保証されません。</p></section>
+<section><h2>Windows の設定とファイル</h2><table><tr><th>パス</th><th>内容</th></tr><tr><td>settings.json</td><td>保存先、言語、追加ファイル、ウィンドウ位置</td></tr><tr><td>release-history.json</td><td>ローカル配布情報履歴</td></tr><tr><td>downloads/</td><td>初期保存先</td></tr><tr><td>logs/</td><td>診断ログ</td></tr></table><p>設定で保存先、XOTA/JSON の追加保存を指定できます。相対パスの保存先はアプリと一緒に移動できます。EXE 更新前に終了し、設定と取得物を保持してください。Web の保存とローカル履歴はブラウザーが管理します。</p></section>
+<section><h2>問題が起きたら</h2><ul><li>API/CDN エラー：接続を確認し、再照会または取得可能な過去版を選びます。</li><li>検証失敗：検証済み BIN は保存されません。機種・チャンネル・配布情報を再確認してください。</li><li>保存失敗：空き容量、権限、既存ファイルを確認します。追加ファイルの失敗で保存済み BIN が無効になることはありません。</li><li>詳細・報告用情報から不具合を報告できます。個人情報、署名付き URL、端末バックアップは公開しないでください。</li></ul></section>
+<section><h2>プロジェクト資料</h2><p><a href="../x4-pro-profile.md">X4 Pro プロファイル</a> · <a href="../x4-classic-profile.md">X4 Classic プロファイル</a> · <a href="https://github.com/evoll/xteink-os-downloader">リポジトリ</a> · <a href="https://github.com/evoll/xteink-os-downloader/issues">不具合・要望</a>。</p><p>MIT ライセンス。元プロジェクトと Evoll の著作権表記を保持しています。</p></section>
+</main></body>
+</html>

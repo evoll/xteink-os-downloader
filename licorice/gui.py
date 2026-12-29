@@ -820,7 +820,7 @@ class Application:
 
     def open_manual(self):
         # A bundled manual works before the GitHub Pages site is published.
-        relative = "docs/en/index.html" if i18n.language() == "en" else "docs/ru/index.html" if i18n.language() == "ru" else "docs/index.html"
+        relative = {"en": "docs/index.html", "ru": "docs/ru/index.html", "ja": "docs/ja/index.html"}.get(i18n.language(), "docs/index.html")
         manual = self.base / relative
         if manual.is_file():
             webbrowser.open(manual.as_uri())

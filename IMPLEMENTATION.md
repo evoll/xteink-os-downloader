@@ -1,96 +1,44 @@
-# 実装・検証状況
+# Xteink OS Downloader — implementation
 
-履歴レポート：2026年11月21日（日本時間）／ 対象版 v0.2.1
+## Current scope
 
-> 本ファイルはv0.2.1時点の記録です。現在の版はv0.3.1で、現行の実装・検証状況は[README](README.md)と[マニュアル](docs/index.html)を参照してください。
+The Evoll fork provides a portable Windows x64 application and a static browser edition for XTEINK X4 Pro and X4 Classic. Release 0.3.2 is the stable baseline; 0.3.3 development adds an imported Global link catalog, original XOTA downloads, metadata sizes, selector fixes and shared branding.
 
-## 実装済み
+## Components
 
-- Python 3.10以降・Tkinterによる日本語・英語GUI。初回の自動照会と再確認。
-- 表示言語はWindowsの表示言語から自動選択し、設定で自動・日本語・Englishを選択可能（v0.2.0）。文言は `licorice/i18n.py` に集約。
-- 公式Global APIによる、X4 Pro用Licorice EN版の照会。
-- HTTPS・取得先制限・同一ホストへのリダイレクト検証・サイズ上限・有限回の通信再試行。
-- XOTA encrypted_v1 / OTA種別1の復号・抽出。チャネルごとの鍵導出処理を分離。
-- XOTA内部の機種・配布種別・サイズ・SHA-256とAPI情報の照合。
-- ESP32-S3の識別、セグメント境界、アプリ記述情報、XOR、末尾SHA-256の検証。
-- 検証済みBINの保存、同名ファイルの上書き確認、既存ファイルを保持した保存確定。
-- キャンセル、再試行、元XOTA・取得情報JSONの任意保存、追加保存の部分失敗の表示。
-- EXEのフォルダを基準とした設定・ログ保存。設定破損時の保管と未対応形式の保護。
-- アプリ内保存先の相対指定、画面位置の記憶、表示倍率を考慮した初期画面サイズと、主要操作の固定・内容のスクロール。
-- ローカルログ（256 KiB×最大3ファイル）、個人のパスを含まない報告用情報のコピー。
-- 同梱HTMLマニュアルと実画面の掲載。Rescue OS準備を別章に分離。
-- PyInstallerによるWindows x64の開発版EXE・ポータブルZIP・SHA-256作成。
-
-## 構成
-
-| ファイル | 担当 |
+| Component | Responsibility |
 |---|---|
-| licorice/core.py | 機種定義と配布情報の解釈・検証 |
-| licorice/network.py | API照会・HTTPS取得・中断と有限回再試行 |
-| licorice/firmware.py | XOTA復号・抽出とESPイメージ検証 |
-| licorice/storage.py | ポータブル設定と保存確定 |
-| licorice/service.py | GUIから独立した取得・検証・保存の手順 |
-| licorice/gui.py | 日本語画面・ワーカースレッドとのイベント連携 |
-| licorice/cli.py | 照会・取得の開発用CLI |
-| tools/build.py | テスト・EXE化・配布ZIP作成 |
+| `licorice/core.py` | Device and channel profiles, release schema, validated vendor URLs |
+| `licorice/network.py` | Official API and CDN client, bounded transfers, cancellation and redirects |
+| `licorice/firmware.py` | AES-128-CTR XOTA decoding, target metadata and ESP image validation |
+| `licorice/archive.py` | Full-package catalog, model and channel identification |
+| `licorice/global_history.py` | Validation of bundled Global historical links |
+| `licorice/service.py` | Verify and save BIN, full image or original XOTA; optional extras |
+| `licorice/storage.py` | Portable settings, manifest cache, atomic writes |
+| `licorice/gui.py`, `licorice/i18n.py` | Tk interface, background work, EN/RU/JA localization |
+| `licorice/cli.py` | Development CLI for the default device/channel |
+| `web/app.js`, `web/firmware.js` | Browser UI, equivalent firmware filters and cryptographic verification |
+| `web/request-control.js` | Deadlines and cancellation of obsolete metadata checks |
+| `web/global-history.json` | Validated historical links, size, hash and captured descriptions |
+| `proxy/server.js` | Restricted CORS bridge |
+| `proxy/collect-history.js`, `proxy/history.js` | Metadata-only collection, bounded retention and history endpoint |
+| `tools/build.py` | Windows tests, shared icon conversion, PyInstaller and ZIP packaging |
 
-機種固有のモデル、配布名、パッケージ識別子、ESPチップ、アプリ領域上限をDeviceへ分離した。初版の有効な定義はX4 Proのみ。異なる機種・形式には、検証のうえで定義・処理を追加する。
+## Data flow
 
-## 現行APIの確認結果
+1. Select model and channel. Query the official Global update API for the current manifest.
+2. Combine validated current, collected, cached and bundled OTA entries; identify the current API version separately. The local cache retains up to 24 manifests per device/channel and the server maintains up to 50.
+3. Full-image mode queries the separate official catalog and filters by the selected model and channel. Its release notes come exclusively from the full-package record.
+4. Fetch XOTA from the approved official CDN, decrypt locally, compare size, metadata and published plaintext SHA-256, then check ESP32-S3 image structure, XOR and embedded SHA-256. Only verified BIN is saved.
+5. For a full image, check its size, optional published source hash, bootloader and app0 layout, then save the complete image. For original XOTA, the desktop verifies and writes only the source container; the browser provides an official direct link.
+6. Windows writes atomically and supports additional JSON/XOTA output. Web prepares a verified Blob for the browser to save. No firmware is stored in the repository or collector.
 
-2026年11月13日に、以下の読み取り専用リクエストが成功した。
+## Deployment and configuration
 
-```text
-GET https://api-prod.xteink.cc/api/v1/check-update
-    ?device_type=ESP32S3_X4_TL_Licorice
-    &current_version=V0.0.0
-    &device_id=
-    &ota_type=1
-    &lng=en
-```
+Windows uses Python 3.10+, Tkinter and cryptography, packaged with PyInstaller. The app is portable. The static web edition uses Web Crypto in a secure context. The separate Node.js bridge accepts only allowlisted vendor endpoints and allowed origins. See [bridge deployment](https://github.com/evoll/xteink-os-downloader/tree/dev/proxy).
 
-- 認証・実端末ID・アカウントは送信していない。
-- device_idを省略するとHTTP 422になり、空の値を明示すると照会に成功した。
-- 取得した配布版：**26111201**。
-- XOTA：6,169,002バイト。アプリBIN：6,168,800バイト。
-- APIのplain_sha256とchecksum.sha256は、この応答ではどちらもアプリBINのハッシュだった。
-- XOTA内部の機種はESP32S3_X4_TL、種別はLicorice。旧FWで同じ位置にあったSSD1677とは異なる。
-- 内部管理バージョンは26111202。配布版26111201へ勝手に置き換えず、別情報として記録する。
+The shared artwork in `web/assets/icon.png` is used for the Windows executable, title bar and header, and the website's favicon and app manifest. Root documentation is English with localized READMEs and manuals.
 
-検証したアプリBINのSHA-256：
+## Development and verification
 
-```text
-f8f09188b945b102a9c23fab76ce0fdb5c8f0f7ecf195c7d84268f1ea7cc48ab
-```
-
-APIが案内する版は変動するため、26111201を最新版として固定していない。
-
-## 確認したこと
-
-1. 手元の公式EN版26110701 XOTAで、抽出内容が既存の公式BINと整合することを確認。
-2. 開発用CLIで公式APIから26111201を取得し、復号・全検証・BIN/XOTA/JSON保存に成功。
-3. ポータブルZIPを新しいフォルダへ展開し、EXEの日本語画面で照会・BIN取得・検証・保存に成功。
-4. Windows表示倍率125%で操作ボタンが収まることを確認。初期実装の表示切れを修正。
-5. オフラインテスト68件が成功（v0.2.1、日英両方のGUIテストと翻訳カタログの整合性検査を含む）。破損、対象外機種・配布先、不正サイズ、ハッシュ不一致、通信の上限・有限回再試行、キャンセル、既存ファイル保護、設定破損、追加保存の部分失敗、GUI状態を検証。
-
-v0.1.1のバグ調査では、保存・通信・設定・画面・終了等の不具合を修正し、CLIと配布EXEの両方で取得・検証・保存を再確認した。詳細は[バグ調査・修正記録](BUG_AUDIT.md)を参照。
-
-v0.2.0では英語表示のEXE・ソースで、公式EN版26112001の照会・取得・検証・保存を確認した。
-
-v0.2.1では、API応答の任意項目のnull、タッチパッドのスクロール、BOM付き設定ファイルの不具合を修正した（BUG_AUDIT.mdのB10〜B12）。
-
-検証用に取得した公式FWは `.dev-validation/` 内に置き、ソース・配布ZIPから除外している。
-
-## 今後の確認事項
-
-- 本アプリで取得したBINの、対象Rescue OSからの実機導入・起動・言語選択の確認。
-- Rescue OS準備章で扱う版・端末状態を決め、実機確認済みの手順と写真を整備。
-- 別のWindows環境での配布EXE確認と、正式な対応OS・画面環境の決定。
-公開ライセンスはMITに決定した。公開先は以下のとおり。
-
-- ソース：https://github.com/evoll/xteink-os-downloader
-- 配布：https://github.com/evoll/xteink-os-downloader/releases
-- マニュアル：https://evoll.github.io/xteink-os-downloader/manual/
-- 問い合わせ：https://github.com/evoll/xteink-os-downloader/issues
-
-公開する開発版ZIPにはMITライセンスと第三者表記を収録する。同梱マニュアルはネットワーク接続なしでも開ける。GitHub ActionsでWindows上のオフライン回帰テストを実行する。
+Run the Python, web and proxy tests documented in [README.md](README.md). Develop on `dev`; its workflow builds uniquely tagged Windows prereleases. The stable website is deployed from `main`. See [BUG_AUDIT.md](BUG_AUDIT.md) and [RELEASE_NOTES.md](RELEASE_NOTES.md) for fixes and release milestones. Real-device installation remains outside automated verification.

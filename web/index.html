@@ -107,7 +107,7 @@
     <div class="notice"><strong>Важно.</strong> Страница сохраняет BIN на компьютер. Она не устанавливает Rescue OS и не прошивает устройство автоматически. Перед использованием BIN проверьте руководство Rescue OS и создайте резервную копию.</div>
     <h3>Приватность</h3>
     <p class="small">Страница не запрашивает аккаунт, device ID или подключение устройства. Настроенные запросы к API, XOTA и архивным BIN проходят через CORS-мост проекта: оператор VPS видит IP-адрес клиента, Origin, адреса запросов и поток загружаемой прошивки. XOTA расшифровывается и проверяется локально; архивный BIN проверяется в браузере после загрузки через мост. Файлы не загружаются браузером на GitHub Pages.</p>
-    <p class="small"><a href="https://github.com/evoll/xteink-os-downloader">Исходный код</a> · <a href="https://github.com/evoll/xteink-os-downloader/releases">Windows-версия</a> · <a href="./manual/">Руководство</a></p>
+    <p class="small"><a href="https://github.com/evoll/xteink-os-downloader">Исходный код</a> · <a href="https://github.com/evoll/xteink-os-downloader/releases">Windows-версия</a> · <a id="manualLink" href="./manual/">Руководство</a></p>
     <h3>Совместимость браузера</h3><p class="small">Требуется современный браузер с Web Crypto API и поддержкой потоковой загрузки. Страница использует HTTPS GitHub Pages; Internet Explorer не поддерживается.</p>
     <h3>Если браузер блокирует запрос</h3><p class="small">Запросы направляются через ограниченный CORS-мост проекта. Если загрузку нельзя прочитать через мост, используйте прямую загрузку XOTA или архивного BIN либо Windows-версию из Releases. Не вводите файлы устройства или персональные данные на сторонних сайтах.</p>
   </aside>
@@ -118,6 +118,6 @@
   // Production CORS bridge; keep this before app.js so firmware.js can read it.
   globalThis.LICORICE_PROXY_BASE_URL = "https://crs-proxy.awg-home.ru";
 </script>
-<script type="module" src="./app.js?v=0.3.3-dev-r4"></script>
+<script type="module" src="./app.js?v=0.3.3-dev-r5"></script>
 </body>
 </html>

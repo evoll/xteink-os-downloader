@@ -57,6 +57,15 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(self.app.brand_icon.height(), 48)
         self.assertEqual({icon.width() for icon in self.app.window_icons}, {16, 32, 48})
 
+    def test_manual_opens_selected_language(self):
+        relative = {"en": "docs/index.html", "ru": "docs/ru/index.html", "ja": "docs/ja/index.html"}[i18n.language()]
+        path = self.app.base / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("<html></html>", encoding="utf-8")
+        with patch("licorice.gui.webbrowser.open") as opened:
+            self.app.open_manual()
+        opened.assert_called_once_with(path.as_uri())
+
     def test_no_update_removes_previous_release(self):
         self.app.global_history = []
         _, release, _, _ = sample()

@@ -1,6 +1,6 @@
-import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, selectApplicationHistory, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.3-dev-r4";
-import { withDeadline } from "./request-control.js?v=0.3.3-dev-r4";
-import { initI18n, t } from "./i18n.js?v=0.3.3-dev-r4";
+import { ReleaseClient, FirmwareHistoryStore, extractAndVerify, verifyArchivedImage, selectArchiveChannel, selectApplicationHistory, DEVICES, DEFAULT_DEVICE, CHANNELS, DEFAULT_CHANNEL } from "./firmware.js?v=0.3.3-dev-r5";
+import { withDeadline } from "./request-control.js?v=0.3.3-dev-r5";
+import { initI18n, getLanguage, t } from "./i18n.js?v=0.3.3-dev-r5";
 
 initI18n();
 
@@ -12,7 +12,7 @@ try { if (Object.hasOwn(CHANNELS, localStorage.getItem("licorice-channel"))) sav
 const history = new FirmwareHistoryStore();
 let globalCatalog = [];
 const catalogReady = withDeadline(async signal => {
-  const response = await fetch(new URL("./global-history.json?v=0.3.3-dev-r4", import.meta.url), { signal });
+  const response = await fetch(new URL("./global-history.json?v=0.3.3-dev-r5", import.meta.url), { signal });
   return response.ok ? response.json() : null;
 }, null, 8000).then(data => { if (data?.schema === 1 && Array.isArray(data.entries)) globalCatalog = data.entries.slice(0, 200); }).catch(() => {});
 function globalReleases(client) { return globalCatalog.map(entry => client.parseReference(entry)).filter(Boolean); }
@@ -26,6 +26,12 @@ function updateDeviceTag() {
 }
 updateDeviceTag();
 window.addEventListener("licorice-language-change", updateDeviceTag);
+function updateManualLink() {
+  const language = getLanguage();
+  $("manualLink").href = language === "ru" ? "./manual/ru/" : language === "ja" ? "./manual/ja/" : "./manual/";
+}
+updateManualLink();
+window.addEventListener("licorice-language-change", updateManualLink);
 
 function status(message, kind = "") {
   $("status").textContent = message;
